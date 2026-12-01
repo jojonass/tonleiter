@@ -1,0 +1,4 @@
+node_modules/
+app-src/dist/
+app-src/site/
+*.wav

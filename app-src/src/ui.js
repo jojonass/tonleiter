@@ -1,0 +1,714 @@
+/* Tonleiter UI: tower, floors (learn / check / breakdown / practice), drills, syllabus, settings */
+(function () {
+  'use strict';
+  const T = window.Tonleiter, S = T.S, I = T.Input, $ = T.$, $$ = T.$$, esc = T.esc;
+  const app = () => $('#app');
+  const STAR = '<svg viewBox="0 0 24 24" class="st"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
+  const LOCK = '<svg viewBox="0 0 24 24" class="ic"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+  const FLAME = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>';
+  const stars = (n, max = 3) => '<span class="stars">' + Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('') + '</span>';
+
+  // ---------- floors & progress ----------
+  const customFloors = () => S.custom.map((c, i) => ({ id: c.id, n: 100 + i, w: 8, custom: true, title: c.title, piece: c.piece, concept: { bullets: c.notes || [] }, quiz: null, tips: c.tips || [] }));
+  const allFloors = () => T.FLOORS.concat(customFloors());
+  const need = f => f.boss ? 2 : 1;
+  const cleared = f => { const s = S.floors[f.id]; return !!(s && s.quiz && s.stars >= need(f)); };
+  const unlocked = f => f.custom || f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars));
+  const current = () => T.FLOORS.find(f => !cleared(f)) || T.FLOORS[T.FLOORS.length - 1];
+  const nCleared = () => T.FLOORS.filter(cleared).length;
+  const totalStars = () => T.FLOORS.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0);
+  function rank() {
+    let w = 0; for (const wing of T.WINGS) if (T.FLOORS.filter(f => f.w === wing.n).every(cleared)) w = wing.n; else break;
+    if (w === 7) return { title: 'Intermediate', sub: 'Tower complete · ≈ RCM Level 6–7' };
+    if (w === 0) return { title: 'Beginner', sub: 'Climbing Wing 1' };
+    const wg = T.WINGS[w - 1]; return { title: 'Wing ' + w + ' cleared', sub: '≈ ' + wg.level.split('·')[0].trim() };
+  }
+  const dueReviews = () => T.FLOORS.filter(f => { const s = S.floors[f.id]; return s && s.review && s.review.due <= T.today(); });
+
+  // ---------- header ----------
+  function header() {
+    const r = rank(), st = T.streak(), inp = I.status();
+    const lvl = Math.floor(S.xp / 250), pct = (S.xp % 250) / 2.5;
+    $('#hdr').innerHTML = `
+      <a class="brand" href="#tower"><svg viewBox="0 0 40 40" class="logo"><rect x="11" y="4" width="18" height="7" rx="1.5"/><rect x="9" y="12" width="22" height="7" rx="1.5"/><rect x="7" y="20" width="26" height="7" rx="1.5"/><rect x="5" y="28" width="30" height="8" rx="1.5"/><rect x="15" y="4" width="3" height="4"/><rect x="22" y="4" width="3" height="4"/><rect x="14" y="12" width="3" height="4"/><rect x="23" y="12" width="3" height="4"/></svg><span>Tonleiter</span></a>
+      <nav class="nav">${[['tower', 'Tower'], ['climb', 'Scale Climb'], ['drills', 'Drills'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${(location.hash.slice(1) || 'tower').startsWith(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
+      <div class="hstats">
+        <span class="chip" title="Rank">${esc(r.title)}</span>
+        <span class="xp" title="${S.xp} XP · ${250 - S.xp % 250} to next level"><b>Lv ${lvl + 1}</b><span class="bar"><i style="width:${pct}%"></i></span></span>
+        <span class="chip streak" title="Days in a row">${FLAME}${st}</span>
+        ${T.installEvt ? '<button class="chip install" id="instchip" title="Install Tonleiter as a desktop app">Install app</button>' : ''}
+        <button class="chip ichip ${inp}" id="inpchip" title="Input">${inp === 'mic' ? 'Mic on' : inp === 'midi' ? 'MIDI' : 'Keys'}</button>
+      </div>`;
+    $('#inpchip').onclick = () => { location.hash = 'settings'; };
+    if ($('#instchip')) $('#instchip').onclick = T.install;
+  }
+  T.on('xp', header); T.on('input', header);
+
+  // ---------- router ----------
+  let cleanup = null;
+  const reset = () => { if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; } };
+  function route() {
+    reset();
+    const h = location.hash.slice(1) || 'tower';
+    header(); window.scrollTo(0, 0);
+    if (h.startsWith('floor-')) return floorView(h.slice(6));
+    if (h === 'drills' || h.startsWith('drill-')) return drillsView(h.slice(6));
+    if (h === 'climb' && T.climbView) { const r = T.climbView(app()); if (r) cleanup = r; return; }
+    if (h === 'syllabus') return syllabusView();
+    if (h === 'settings') return settingsView();
+    return towerView();
+  }
+  window.addEventListener('hashchange', route);
+
+  // ================= TOWER =================
+  function todayPlan() {
+    const cur = current(), s = S.floors[cur.id] || {}, due = dueReviews().slice(0, 2), items = [];
+    const wing = cur.w;
+    items.push({ t: 'Warm-up · 3 min', d: 'Daily climb' + (T.dailyRoute ? ': ' + T.dailyRoute().title : '') + ' (double XP)', go: '#climb' });
+    items.push({ t: 'Reading · 1 min', d: wing <= 2 ? 'Note Rush (treble)' : wing <= 4 ? 'Note Rush with ledger lines' : 'Chord Builder', go: wing <= 4 ? '#drill-rush' : '#drill-chord' });
+    for (const f of due) items.push({ t: 'Review · Floor ' + f.n, d: f.piece.title + ' — one clean wait-mode run', go: '#floor-' + f.n + '-practice' });
+    const next = !s.quiz ? 'Learn the idea, then pass the theory check' : s.stars < 1 ? 'Wait mode, both hands, ≥ 85% accuracy' : s.stars < need(cur) ? 'Play-along at ≥ 60% tempo, score ≥ 80' : 'Polish to ★★★';
+    items.push({ t: 'Main · Floor ' + cur.n, d: next, go: '#floor-' + cur.n + (s.quiz ? '-practice' : '') });
+    return items;
+  }
+  function towerView() {
+    const cur = current(), d = T.day(), r = rank();
+    let tower = '';
+    const floors = allFloors();
+    const wings = T.WINGS.concat(S.custom.length ? [{ n: 8, name: 'Your Floors', level: 'Your own sheets', blurb: 'Pieces you added (ABC from the sheet-music-breakdown skill).' }] : []);
+    for (const wg of wings.slice().reverse()) {
+      const fl = floors.filter(f => f.w === wg.n).reverse();
+      const done = fl.filter(cleared).length;
+      tower += `<div class="landing"><div><b>Wing ${wg.n <= 7 ? wg.n : '★'} · ${esc(wg.name)}</b><span>${esc(wg.level)}</span></div><em>${wg.n <= 7 ? done + '/' + fl.length : ''}</em></div>`;
+      for (const f of fl) {
+        const s = S.floors[f.id] || {}, un = unlocked(f), cl = cleared(f), isCur = f === cur;
+        tower += `<a class="floor ${cl ? 'done' : ''} ${un ? '' : 'locked'} ${isCur ? 'cur' : ''} ${f.boss ? 'boss' : ''}" ${un ? `href="#floor-${f.n}"` : 'aria-disabled="true"'} id="fl-${f.n}">
+          <span class="fnum">${f.custom ? '+' : f.n}</span>
+          <span class="fmain"><b>${esc(f.title)}</b><small>${esc(f.piece.title)} · ${esc(f.piece.by || '')}</small></span>
+          <span class="fstat">${un ? stars(s.stars || 0) : LOCK}${isCur ? '<em class="here">You are here</em>' : ''}</span></a>`;
+      }
+    }
+    const plan = todayPlan();
+    app().innerHTML = `
+    <div class="towerpage">
+      <aside class="side">
+        <section class="card hero">
+          <small class="eyebrow">Next floor</small>
+          <h1>Floor ${cur.n}: ${esc(cur.title)}</h1>
+          <p>${esc(cur.piece.title)} — ${esc(cur.piece.by)}</p>
+          <a class="btn primary big" href="#floor-${cur.n}">Continue climbing</a>
+          <div class="kpis"><div><b>${nCleared()}</b><span>of 44 floors</span></div><div><b>${totalStars()}</b><span>stars</span></div><div><b>${T.streak()}</b><span>day streak</span></div><div><b>${Math.round(d.min)}</b><span>min today</span></div></div>
+          <div class="rank"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></div>
+        </section>
+        <section class="card">
+          <h2>Today's session <small>10–15 min</small></h2>
+          <ol class="plan">${plan.map(p => `<li><a href="${p.go}"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></a></li>`).join('')}</ol>
+          <div class="goal"><i style="width:${Math.min(100, d.min / 15 * 100)}%"></i></div>
+          <small class="muted">${Math.round(d.min)} / 15 minutes · ${d.runs || 0} runs today</small>
+        </section>
+        <section class="card how">
+          <h2>How a floor works</h2>
+          <ol><li><b>Learn</b> one theory idea (bullets + keyboard).</li><li><b>Check</b>: 4 of 5 questions right.</li><li><b>Breakdown</b>: hand positions, hard spots, chunks.</li><li><b>Practice</b>: wait mode ≥ 85% earns ★ and opens the next floor. Bosses need ★★ (play-along).</li></ol>
+        </section>
+      </aside>
+      <section class="tower" aria-label="Tower">${tower}<div class="ground">Ground floor · you started here</div></section>
+    </div>`;
+    const el = $('#fl-' + cur.n); if (el && innerWidth > 980) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60);
+  }
+
+  // ================= FLOOR =================
+  function floorView(arg) {
+    const [nStr, tabArg] = arg.split('-');
+    const n = +nStr, f = allFloors().find(x => x.n === n);
+    if (!f) { location.hash = 'tower'; return; }
+    if (!unlocked(f)) { T.toast('Clear the floor below first.'); location.hash = 'tower'; return; }
+    const s = T.fs(f.id), wing = T.WINGS[f.w - 1];
+    const tabs = f.custom ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
+    let tab = tabs.includes(tabArg) ? tabArg : (f.custom ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
+    app().innerHTML = `
+      <div class="floorpage">
+        <header class="fhead">
+          <a class="back" href="#tower">← Tower</a>
+          <div class="ft"><small class="eyebrow">${f.custom ? 'Your floor' : 'Floor ' + f.n + ' · Wing ' + f.w + ' · ' + esc(wing.level)}</small>
+          <h1>${esc(f.title)}</h1><p>${esc(f.piece.title)} — ${esc(f.piece.by || '')} <span class="muted">· ${esc(f.piece.src || '')}</span></p></div>
+          <div class="fst">${stars(s.stars || 0)}<small>${cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
+          <nav class="tabs">${tabs.map((t, i) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}"><i>${i + 1}</i>${{ learn: 'Learn', check: 'Check', breakdown: 'Breakdown', practice: 'Practice' }[t]}${t === 'check' && s.quiz ? ' ✓' : ''}</button>`).join('')}</nav>
+        </header>
+        <div id="ftab"></div>
+      </div>`;
+    const show = t => {
+      tab = t; $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+      if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+      ({ learn: learnTab, check: checkTab, breakdown: breakdownTab, practice: practiceTab })[t](f, $('#ftab'), show);
+    };
+    $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+    show(tab);
+  }
+
+  function miniStaff(el, abc, scale = 1.25) { try { ABCJS.renderAbc(el, abc, { scale, paddingtop: 0, paddingbottom: 0, staffwidth: Math.min(520, el.clientWidth || 360), foregroundColor: '#1b1814' }); } catch (e) { el.textContent = ''; } }
+  function playAbc(abc, tempo = 90) {
+    const div = document.createElement('div'); div.style.cssText = 'position:absolute;left:-9999px;width:600px'; document.body.appendChild(div);
+    const vo = ABCJS.renderAbc(div, abc.includes('Q:') ? abc : abc.replace(/\nK:/, '\nQ:1/4=' + tempo + '\nK:'))[0];
+    const seq = vo.setUpAudio({}); const spw = 240 / (seq.tempo || tempo); const t0 = T.audio().currentTime + 0.1;
+    seq.tracks.forEach(tr => tr.forEach(e => { if (e.cmd === 'note') T.playNote(e.pitch, t0 + e.start * spw, e.duration * spw); }));
+    div.remove();
+  }
+
+  function learnTab(f, el, go) {
+    reset();
+    const c = f.concept || { bullets: [] };
+    el.innerHTML = `<div class="learn">
+      <section class="card concept"><h2>The idea</h2><ul class="bul">${c.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      ${c.staff ? `<div class="paper mini" id="lstaff"></div><button class="btn ghost" id="lplay">Hear it</button>` : ''}</section>
+      <section class="card"><h2>${c.kb ? 'On the keyboard' : 'Try it'}</h2><p class="muted">${c.kb ? 'Tap the keys. Numbers are finger numbers (' + (c.kb.hand === 'L' ? 'left' : 'right') + ' hand).' : 'Tap any key, or play your piano — the app hears you.'}</p>
+      <div class="kbwrap"><div id="lkb"></div></div><p class="heard" id="lheard">&nbsp;</p>
+      <button class="btn primary" id="lnext">Next: theory check →</button></section></div>`;
+    const kb = c.kb || { lo: 48, hi: 72, marks: [] };
+    const p = new T.Piano($('#lkb'), kb.lo, kb.hi, {});
+    p.setHints(kb.marks.map(([m, fi]) => [m, fi || '']), 'hint');
+    if (c.staff) { miniStaff($('#lstaff'), c.staff); $('#lplay').onclick = () => playAbc(c.staff); }
+    const off = I.on(ev => { $('#lheard').textContent = 'Heard: ' + T.name(ev.midi); p.flash(ev.midi, 'heard'); });
+    cleanup = off;
+    $('#lnext').onclick = () => go('check');
+  }
+
+  function checkTab(f, el, go) {
+    reset();
+    const s = T.fs(f.id);
+    const qs = f.quiz.fixed.map(T.fixedQuestion).concat(f.quiz.gen.map(T.makeQuestion).filter(Boolean)).slice(0, 5);
+    let i = 0, right = 0, answered = false;
+    el.innerHTML = `<section class="card quiz"><div class="qtop"><h2>Theory check</h2><span id="qprog"></span></div><div id="qbody"></div></section>`;
+    let off = null;
+    const ask = () => {
+      answered = false;
+      const q = qs[i];
+      $('#qprog').textContent = `Question ${i + 1} of ${qs.length} · ${right} right`;
+      $('#qbody').innerHTML = `<p class="qq">${esc(q.q)}</p>${q.staff ? '<div class="paper mini" id="qstaff"></div>' : ''}${q.kb ? '<div class="kbwrap"><div id="qkb"></div></div>' : ''}
+        <div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+        ${q.staff && /Name this note/.test(q.q) ? '<p class="muted small">Or play the note on your piano.</p>' : ''}
+        <div id="qwhy"></div>`;
+      if (q.staff) miniStaff($('#qstaff'), q.staff, 1.5);
+      if (q.kb) { const p = new T.Piano($('#qkb'), q.kb.lo, q.kb.hi, { onPress: () => { } }); p.setHints(q.kb.mark.map(m => [m, '?']), 'hint'); }
+      $$('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
+      if (off) off();
+      off = /Name this note/.test(q.q) ? I.on(ev => { const want = q.opts[q.ans]; if (T.pcName(ev.midi) === want) answer(q.ans); else if (!answered) T.toast('Heard ' + T.pcName(ev.midi) + ' — try again'); }) : null;
+    };
+    const answer = k => {
+      if (answered) return; answered = true;
+      const q = qs[i], ok = k === q.ans; if (ok) right++;
+      $$('.opt').forEach((b, j) => { b.disabled = true; if (j === q.ans) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
+      $('#qwhy').innerHTML = `<p class="why ${ok ? 'ok' : 'no'}"><b>${ok ? 'Right.' : 'Not quite.'}</b> ${esc(q.why || '')}</p><button class="btn primary" id="qnext">${i + 1 < qs.length ? 'Next question' : 'See result'}</button>`;
+      $('#qnext').onclick = () => { i++; if (i < qs.length) ask(); else done(); };
+    };
+    const done = () => {
+      if (off) off();
+      const pass = right >= 4;
+      if (pass && !s.quiz) { s.quiz = true; T.save(); T.addXP(15, 'theory check'); T.day().runs++; }
+      $('#qbody').innerHTML = `<div class="qres ${pass ? 'pass' : ''}"><b>${right} / ${qs.length}</b><p>${pass ? 'Passed. On to the piece.' : 'You need 4 of 5. Re-read the idea and try again — the questions change.'}</p>
+        <div class="row">${pass ? '<button class="btn primary" id="qgo">Breakdown →</button>' : '<button class="btn primary" id="qre">Try again</button><button class="btn ghost" id="qlearn">Back to the idea</button>'}</div></div>`;
+      if (pass) $('#qgo').onclick = () => go('breakdown'); else { $('#qre').onclick = () => checkTab(f, el, go); $('#qlearn').onclick = () => go('learn'); }
+    };
+    cleanup = () => off && off();
+    ask();
+  }
+
+  // ---------- breakdown (sheet-music-breakdown method) ----------
+  const KEYNAME = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Am: 'A minor', Ddor: 'D Dorian' };
+  const isDotted = d => [1, 2, 3, 4, 5, 6].some(k => Math.abs(d * 2 ** k - 3) < 1e-6);
+  function analyze(sc, piece) {
+    const notes = sc.notes, hands = [...new Set(notes.map(n => n.hand))];
+    const hasPickup = (sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0;
+    const barLabel = mm => hasPickup ? mm : mm + 1;
+    const white = m => { const pc = m % 12, oct = Math.floor(m / 12); return oct * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc]; };
+    const whiteMidi = w => Math.floor(w / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][w % 7];
+    // positions
+    const pos = {};
+    for (const h of hands) {
+      const seq = notes.filter(n => n.hand === h); const list = []; let lastBase = null;
+      for (const n of seq) {
+        if (!n.fing) continue;
+        const base = h === 'R' ? white(n.midi) - (n.fing - 1) : white(n.midi) - (5 - n.fing);
+        if (base !== lastBase) { list.push({ mm: n.mm, base, m: whiteMidi(base) }); lastBase = base; }
+      }
+      pos[h] = list;
+    }
+    // hardness per bar
+    const meter = piece.M.split('/').map(Number), beats = meter[0] * 4 / meter[1];
+    const bars = {};
+    const B = mm => bars[mm] || (bars[mm] = { mm, score: 0, why: new Set() });
+    for (const h of hands) {
+      const seq = notes.filter(n => n.hand === h);
+      const per = {}; seq.forEach(n => per[n.mm] = (per[n.mm] || 0) + 1);
+      for (const [mm, c] of Object.entries(per)) if (c / beats > 1.5) { B(+mm).score += c / beats - 1; B(+mm).why.add(c / beats >= 3 ? 'fast notes' : 'busy rhythm'); }
+      for (let i = 1; i < seq.length; i++) { const d = Math.abs(seq[i].midi - seq[i - 1].midi); if (d >= 7 && seq[i].start !== seq[i - 1].start) { B(seq[i].mm).score += d >= 12 ? 2 : 1; B(seq[i].mm).why.add((h === 'R' ? 'RH' : 'LH') + ' jump of ' + (d >= 12 ? 'an octave or more' : 'a ' + ['', '', '', '', '', '', '', '5th', '6th', '6th', '7th', '7th'][d])); } }
+      for (const p of pos[h].slice(1)) { B(p.mm).score += 1.5; B(p.mm).why.add((h === 'R' ? 'RH' : 'LH') + ' moves to a new position'); }
+    }
+    if (hands.length > 1) {
+      const by = {}; notes.forEach(n => { const b = by[n.mm] || (by[n.mm] = { R: new Set(), L: new Set() }); b[n.hand].add(Math.round(n.start * 1e4)); });
+      for (const [mm, b] of Object.entries(by)) if (b.R.size && b.L.size) { const same = [...b.R].every(x => b.L.has(x)) && [...b.L].every(x => b.R.has(x)); if (!same && b.L.size > 1 && b.R.size > 1) { B(+mm).score += 1; B(+mm).why.add('hands play different rhythms'); } }
+    }
+    sc.steps.forEach(s => { const ch = s.notes.filter(n => n.hand === 'L').length; if (ch >= 2) { B(s.mm).score += 0.3; B(s.mm).why.add('LH chord'); } });
+    const hard = Object.values(bars).filter(b => b.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+    // symbols
+    const abc = sc.abc, body = abc.slice(abc.indexOf('[V:'));
+    const firstBar = re => { const m = re.exec(body); if (!m) return null; const before = body.slice(0, m.index), line = before.lastIndexOf('[V:'); return (before.slice(line).match(/\|/g) || []).length; };
+    const sym = [];
+    const add = (re, name, what) => { const b = firstBar(re); if (b != null) sym.push([name, what, b]); };
+    add(/!p!/, 'p', 'piano — soft'); add(/!mf!/, 'mf', 'mezzo forte — medium loud'); add(/!f!/, 'f', 'forte — loud');
+    add(/!crescendo\(!/, 'crescendo', 'get gradually louder'); add(/!>!/, 'accent', 'play this note louder');
+    add(/[\s|(]\.[A-Ga-g]/, 'staccato (dot)', 'short and detached'); add(/[A-Ga-g\]][,']*[\d/]*-/, 'tie', 'play once, hold for both values');
+    add(/\((?!\d)/, 'slur', 'smooth and connected (legato)'); add(/\(3/, 'triplet', '3 notes in the time of 2');
+    add(/\^[A-Ga-g]/, 'sharp ♯', 'raise a half step (lasts to the bar line)'); add(/_[A-Ga-g]/, 'flat ♭', 'lower a half step'); add(/=[A-Ga-g]/, 'natural ♮', 'cancel a sharp or flat');
+    add(/"_Ped\."/, 'Ped.', 'press the sustain pedal; change on each new chord'); add(/(^|[\s|])z/, 'rest', 'silence — keep counting');
+    if (notes.some(n => isDotted(n.dur))) sym.push(['dot', 'adds half the note\'s value', null]);
+    if (notes.some(n => Math.abs(n.dur - 0.125) < 1e-6)) sym.push(['eighth notes', 'half a beat — count "1 &"', null]);
+    if (notes.some(n => Math.abs(n.dur - 0.0625) < 1e-6)) sym.push(['sixteenth notes', 'quarter of a beat — "1 e & a"', null]);
+    // chunks: hardest first
+    const nb = sc.bars, size = nb >= 12 ? 4 : 2, chunks = [];
+    for (let a = 0; a < nb; a += size) { const b = Math.min(nb - 1, a + size - 1); chunks.push({ a, b, score: Object.values(bars).filter(x => x.mm >= a && x.mm <= b).reduce((s, x) => s + x.score, 0) }); }
+    const order = chunks.slice().sort((x, y) => y.score - x.score);
+    const range = h => { const ms = notes.filter(n => n.hand === h).map(n => n.midi); return ms.length ? [Math.min(...ms), Math.max(...ms)] : null; };
+    return { hands, pos, hard, sym, chunks, order, barLabel, range, hasPickup };
+  }
+
+  function breakdownTab(f, el, go) {
+    reset();
+    const p = f.piece, s = T.fs(f.id);
+    el.innerHTML = `<div class="paper hidden-render" id="bdscore"></div><div id="bd"></div>`;
+    const sc = new T.Score($('#bdscore'), p); $('#bdscore').style.width = '900px'; sc.render();
+    const A = analyze(sc, p), bl = A.barLabel;
+    const keyName = KEYNAME[p.K] || p.K;
+    const handName = h => h === 'R' ? 'Right hand' : 'Left hand';
+    const posTxt = (h, x) => (h === 'R' ? 'thumb on ' : 'pinky on ') + T.name(x.m);
+    const mine = Object.entries(s.bars || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const days = [];
+    const ord = A.order;
+    ord.forEach((c, i) => { const d = Math.floor(i / 2); (days[d] = days[d] || []).push(c); });
+    days.push('final');
+    el.querySelector('#bd').innerHTML = `
+    <div class="bdgrid">
+      <section class="card"><h2>At a glance</h2>
+        <dl class="glance"><dt>Key</dt><dd>${esc(keyName)}</dd><dt>Time</dt><dd>${esc(p.M)}</dd><dt>Tempo</dt><dd>♩ = ${p.tempo} (start at 50%)</dd><dt>Length</dt><dd>${sc.bars} bars${A.hasPickup ? ' + upbeat' : ''}</dd><dt>Hands</dt><dd>${A.hands.length > 1 ? 'Both' : handName(A.hands[0])}</dd><dt>Source</dt><dd>${esc(p.src || '')}</dd><dt>Mode</dt><dd>Full notes (public domain or original)</dd></dl>
+      </section>
+      <section class="card"><h2>Hands</h2>
+        ${A.hands.map(h => { const r = A.range(h), ps = A.pos[h]; return `<div class="hand"><h3>${handName(h)} <small>${T.name(r[0])}–${T.name(r[1])}</small></h3><div class="kbwrap sm"><div class="hkb" data-h="${h}"></div></div>
+        <p>Start: ${ps[0] ? posTxt(h, ps[0]) : '—'}.</p>${ps.length > 1 ? `<ul class="moves">${ps.slice(1).map(x => `<li>Bar ${bl(x.mm)}: move so the ${posTxt(h, x)}</li>`).join('')}</ul>` : '<p class="muted">One position the whole piece — no shifts.</p>'}</div>`; }).join('')}
+      </section>
+      <section class="card"><h2>Hard spots <small>start here</small></h2>
+        ${A.hard.length ? `<ol class="hard">${A.hard.map(b => `<li><b>Bar ${bl(b.mm)}</b> — ${esc([...b.why].join(', '))} <a href="#" class="loop" data-a="${Math.max(0, b.mm - 0)}" data-b="${Math.min(sc.bars - 1, b.mm + 1)}">loop bars ${bl(b.mm)}–${bl(Math.min(sc.bars - 1, b.mm + 1))}</a></li>`).join('')}</ol>` : '<p>No real hard spots — keep it slow and even.</p>'}
+        ${mine.length ? `<h3>Your mistakes so far</h3><ul class="hard">${mine.map(([mm, v]) => `<li><b>Bar ${bl(+mm)}</b> — ${Math.round(v)} recent misses <a href="#" class="loop" data-a="${+mm}" data-b="${Math.min(sc.bars - 1, +mm + 1)}">loop it</a></li>`).join('')}</ul>` : ''}
+        ${(f.tips || []).length ? `<h3>Tips</h3><ul class="bul">${f.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      </section>
+      <section class="card"><h2>Symbols in this piece</h2>
+        <ul class="syms">${A.sym.map(([n, w, b]) => `<li><b>${esc(n)}</b> — ${esc(w)}${b != null ? ` <span class="muted">(first in bar ${b + 1})</span>` : ''}</li>`).join('')}<li><b>${esc(p.M)}</b> — ${p.M === '6/8' ? 'six eighths, two big beats' : p.M === '3/8' ? 'three eighths, one gentle beat' : p.M.split('/')[0] + ' beats per bar'}</li></ul>
+      </section>
+      <section class="card wide"><h2>Practice plan <small>10–15 min a day</small></h2>
+        <p class="muted">Chunks are ${A.chunks[0] && A.chunks[0].b - A.chunks[0].a + 1} bars, hardest first. Each chunk: right hand alone, left hand alone, then together — in wait mode, as slowly as needed for zero mistakes. Overlap into the next chunk's first note so the joins get practised.</p>
+        <div class="chunks">${A.chunks.map((c, i) => `<button class="chunk" data-a="${c.a}" data-b="${c.b}" style="--h:${Math.min(1, c.score / 4)}"><b>Bars ${bl(c.a)}–${bl(c.b)}</b><small>${c.score > 2 ? 'hard' : c.score > 0.5 ? 'medium' : 'easy'}</small></button>`).join('')}</div>
+        <ol class="days">${days.map((d, i) => d === 'final' ? `<li><b>Day ${i + 1}</b> Whole piece in wait mode, both hands (aim ≥ 85% for ★). Then one play-along at 70% without stopping, even through mistakes.</li>` : `<li><b>Day ${i + 1}</b> ${i ? '1 min: replay yesterday\'s chunk. ' : ''}${d.map(c => `Bars ${bl(c.a)}–${bl(c.b)}`).join(', then ')}: RH → LH → together. Raise tempo 10% only after 3 clean runs in a row.</li>`).join('')}</ol>
+        <h3>Why this works</h3>
+        <ul class="bul small"><li>Accuracy while practising predicts next-day playing better than time spent or number of repetitions (Duke, Simmons &amp; Cash, 2009) — so slow and correct beats fast and messy.</li><li>Hardest part first, while attention is fresh; hands separately first (Chang, <i>Fundamentals of Piano Practice</i>).</li><li>On a mistake: stop, replay just the two notes around it, then the bar.</li></ul>
+        <button class="btn primary" id="bgo">Start practising →</button>
+      </section>
+    </div>`;
+    A.hands.forEach(h => {
+      const r = A.range(h), kbel = el.querySelector(`.hkb[data-h="${h}"]`); const pn = new T.Piano(kbel, r[0] - 2, r[1] + 2, {});
+      const first = A.pos[h][0]; const map = [];
+      if (first) for (let k = 0; k < 5; k++) { const w = first.m; const wm = (() => { let m = w, c = 0; while (c < k) { m++; if (!T.isBlack(m)) c++; } return m; })(); map.push([wm, h === 'R' ? k + 1 : 5 - k]); }
+      pn.setHints(map, 'hint');
+    });
+    const loopGo = (a, b) => { T.pendingLoop = { a: +a, b: +b }; go('practice'); };
+    $$('.loop, .chunk', el).forEach(x => x.onclick = e => { e.preventDefault(); loopGo(x.dataset.a, x.dataset.b); });
+    $('#bgo').onclick = () => go('practice');
+  }
+
+  // ---------- practice ----------
+  function practiceTab(f, el) {
+    reset();
+    const p = f.piece, s = T.fs(f.id);
+    const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true }, T.practicePrefs || {});
+    el.innerHTML = `<div class="practice">
+      <div class="pbar card">
+        <div class="seg" id="pmode">${[['listen', 'Listen'], ['wait', 'Wait mode'], ['play', 'Play-along']].map(([k, l]) => `<button data-v="${k}" class="${st.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg" id="phand"></div>
+        <label class="fld">Bars <select id="pfrom"></select>–<select id="pto"></select></label>
+        <label class="fld tempo">Tempo <input type="range" id="ptempo" min="0.3" max="1.2" step="0.05" value="${st.tempo}"><output id="ptv"></output></label>
+        <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
+        <button class="btn primary" id="pgo">Start</button>
+      </div>
+      <div class="pstatus"><span id="pmsg"></span><span id="pin"></span></div>
+      <div class="scorebox paper"><div id="pscore"></div></div>
+      <div class="kbwrap lg"><div id="pkb"></div></div>
+      <p class="muted small center" id="pkeys">Computer keys: A W S E D F T G Y H U J K = C4…C5 · Z / X change octave · or tap the keys.</p>
+    </div>`;
+    const sc = new T.Score($('#pscore'), p).render();
+    const hands = [...new Set(sc.notes.map(n => n.hand))];
+    $('#phand').innerHTML = (hands.length > 1 ? [['both', 'Both hands'], ['R', 'Right'], ['L', 'Left']] : [[hands[0], hands[0] === 'R' ? 'Right hand' : 'Left hand']]).map(([k, l]) => `<button data-v="${k}" class="${(st.hand === k || hands.length === 1) ? 'on' : ''}">${l}</button>`).join('');
+    if (hands.length === 1) st.hand = hands[0];
+    const bl = mm => ((sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0 ? mm : mm + 1);
+    const opts = Array.from({ length: sc.bars }, (_, i) => `<option value="${i}">${bl(i)}</option>`).join('');
+    $('#pfrom').innerHTML = opts; $('#pto').innerHTML = opts;
+    let from = 0, to = sc.bars - 1;
+    if (T.pendingLoop) { from = T.pendingLoop.a; to = T.pendingLoop.b; T.pendingLoop = null; }
+    $('#pfrom').value = from; $('#pto').value = to;
+    const lo = Math.min(...sc.notes.map(n => n.midi)), hi = Math.max(...sc.notes.map(n => n.midi));
+    const span = Math.max(24, hi - lo + 6), mid = (lo + hi) / 2;
+    const piano = new T.Piano($('#pkb'), Math.round(mid - span / 2), Math.round(mid + span / 2), {});
+    const tv = () => { $('#ptv').textContent = Math.round(st.tempo * 100) + '% · ♩=' + Math.round(p.tempo * st.tempo); };
+    tv();
+    const inputMsg = () => { const s = I.status(); $('#pin').innerHTML = s === 'mic' ? '<b class="dot live"></b> Listening via microphone' : s === 'midi' ? '<b class="dot live"></b> MIDI: ' + esc(I.midiNames[0] || 'connected') : '<b class="dot"></b> Keys / touch only · <a href="#settings">turn on the microphone</a>'; };
+    inputMsg(); const offIn = T.on('input', inputMsg);
+    const seg = (id, key, cb) => $$('#' + id + ' button').forEach(b => b.onclick = () => { st[key] = b.dataset.v; $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); T.practicePrefs = st; cb && cb(); });
+    seg('pmode', 'mode', () => { $('#ptempo').disabled = st.mode === 'wait'; });
+    seg('phand', 'hand');
+    $('#ptempo').disabled = st.mode === 'wait';
+    $('#ptempo').oninput = e => { st.tempo = +e.target.value; tv(); T.practicePrefs = st; };
+    $('#pmet').onchange = e => { st.met = e.target.checked; T.practicePrefs = st; };
+    $('#pfrom').onchange = e => { from = +e.target.value; if (to < from) { to = from; $('#pto').value = to; } preview(); };
+    $('#pto').onchange = e => { to = +e.target.value; if (to < from) { from = to; $('#pfrom').value = from; } preview(); };
+    const preview = () => { sc.clearMarks(); const first = sc.stepsFor(st.hand === 'both' ? hands : [st.hand], from, to)[0]; if (first) { sc.box(first.mm); sc.mark(first.act, 'n-next'); piano.setHints(first.act.map(n => [n.midi, S.settings.labels ? n.fing || '' : ''])); } };
+    preview();
+    sc.onClick = el => { const ch = el && el.startChar; const n = sc.notes.find(x => x.ch === ch); if (n && !sess) { T.playNote(n.midi, 0, 0.5); from = n.mm; $('#pfrom').value = from; if (to < from) { to = sc.bars - 1; $('#pto').value = to; } preview(); } };
+    let sess = null, t0 = 0;
+    const offHeard = I.on(ev => { if (!sess) piano.flash(ev.midi, 'heard'); });
+    const stop = () => { if (sess) { const s2 = sess; sess = null; s2.stop(); } };
+    const startStop = () => {
+      if (sess) return stop();
+      T.audio(); sc.clearMarks();
+      const hs = st.hand === 'both' ? hands : [st.hand];
+      t0 = performance.now();
+      $('#pgo').textContent = 'Stop'; $('#pgo').classList.add('stop');
+      sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, piano,
+        onStep: (i, n) => { $('#pmsg').textContent = (st.mode === 'wait' ? 'Waiting for you · ' : st.mode === 'listen' ? 'Listening · ' : 'Play along · ') + 'step ' + (i + 1) + ' of ' + n; },
+        onEnd: (res, ss) => {
+          const mins = (performance.now() - t0) / 60000; T.day().min += mins; T.save();
+          $('#pgo').textContent = 'Start'; $('#pgo').classList.remove('stop'); sess = null;
+          if (st.mode === 'listen') { $('#pmsg').textContent = 'Now you try: switch to Wait mode.'; return; }
+          const full = from === 0 && to === sc.bars - 1, all = hs.length === hands.length;
+          const finished = st.mode === 'wait' ? res.correct >= res.total : res.done;
+          if (!finished) { $('#pmsg').textContent = 'Stopped.'; return; }
+          results(f, sc, { mode: st.mode, res, full, all, tempo: st.tempo, from, to, hands: hs });
+        } });
+      T._sess = sess; sess.start();
+    };
+    $('#pgo').onclick = startStop;
+    T.onSpace = null;
+    const spaceKey = e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); startStop(); } };
+    window.addEventListener('keydown', spaceKey);
+    let rt; const onR = () => { if (sess) return; clearTimeout(rt); rt = setTimeout(() => { sc.render(); preview(); }, 250); };
+    window.addEventListener('resize', onR);
+    cleanup = () => { stop(); offIn(); offHeard(); window.removeEventListener('keydown', spaceKey); window.removeEventListener('resize', onR); };
+  }
+
+  function results(f, sc, r) {
+    const s = T.fs(f.id), res = r.res;
+    const acc = r.mode === 'wait' ? T.waitAcc(res) : T.scoreOf(res);
+    let earn = 0;
+    if (r.full && r.all) {
+      if (r.mode === 'wait' && acc >= 85) earn = 1;
+      if (r.mode === 'play' && r.tempo >= 0.6 && acc >= 80) earn = 2;
+      if (r.mode === 'play' && r.tempo >= 1 && acc >= 90) earn = 3;
+    }
+    const wasCleared = cleared(f), before = s.stars || 0;
+    let xp = r.mode === 'wait' ? (acc >= 85 ? 10 : 5) : (acc >= 80 ? 15 : 8);
+    if (earn > before) { xp += 25 * (earn - before); s.stars = earn; }
+    s.best[r.mode] = Math.max(s.best[r.mode] || 0, acc);
+    s.bars = s.bars || {};
+    for (const k of Object.keys(s.bars)) s.bars[k] *= 0.6;
+    for (const [mm, c] of Object.entries(res.bars)) s.bars[mm] = (s.bars[mm] || 0) + c;
+    const nowCleared = cleared(f);
+    if (!wasCleared && nowCleared) { xp += f.boss ? 80 : 40; s.review = { due: T.today(2), ivl: 2 }; }
+    else if (s.review && s.review.due <= T.today() && r.full && acc >= 85) { s.review.ivl = Math.min(60, s.review.ivl * 2); s.review.due = T.today(s.review.ivl); xp += 10; T.toast('Review done — next in ' + s.review.ivl + ' days'); }
+    T.day().runs++; T.save(); T.addXP(xp, r.mode === 'wait' ? 'wait-mode run' : 'play-along');
+    const worst = Object.entries(res.bars).sort((a, b) => b[1] - a[1])[0];
+    const bl = mm => ((sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0 ? mm : mm + 1);
+    const heat = Array.from({ length: sc.bars }, (_, i) => `<i title="Bar ${bl(i)}: ${res.bars[i] || 0}" style="--h:${Math.min(1, (res.bars[i] || 0) / 3)}" class="${i < r.from || i > r.to ? 'off' : ''}"></i>`).join('');
+    const timing = res.deltas && res.deltas.length ? (() => { const m = res.deltas.reduce((a, b) => a + b, 0) / res.deltas.length; return Math.abs(m) < 0.03 ? 'Timing: right on the beat.' : m > 0 ? `Timing: you play about ${Math.round(m * 1000)} ms late on average.` : `Timing: you rush about ${Math.round(-m * 1000)} ms ahead.`; })() : '';
+    const nextF = T.FLOORS[f.n] ;
+    const have = s.stars || 0, why = (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="mbox card">
+      <small class="eyebrow">${r.mode === 'wait' ? 'Wait mode' : 'Play-along at ' + Math.round(r.tempo * 100) + '%'}</small>
+      <div class="big">${acc}<span>${r.mode === 'wait' ? '% accurate' : ' / 100'}</span></div>
+      ${stars(s.stars || 0)}
+      <p>${r.mode === 'wait' ? `${res.correct} right notes, ${res.wrong} wrong.` : `${res.perfect} on the beat, ${res.good} a little off, ${res.missed} missed, ${res.wrong} extra.`} ${esc(timing)}</p>
+      ${why ? `<p class="muted">${esc(why)}</p>` : ''}
+      ${!wasCleared && nowCleared ? `<p class="win">Floor cleared${nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.'}</p>` : ''}
+      <div class="heat" aria-label="Mistakes per bar">${heat}</div><small class="muted">Mistakes per bar</small>
+      <div class="row">
+        <button class="btn ghost" data-a="again">Again</button>
+        ${worst ? `<button class="btn ghost" data-a="loop">Loop bar ${bl(+worst[0])}</button>` : ''}
+        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : '<button class="btn primary" data-a="close">Close</button>'}
+      </div></div>`;
+    document.body.appendChild(m);
+    m.onclick = e => {
+      const a = e.target.dataset && e.target.dataset.a; if (!a && e.target !== m) return;
+      m.remove();
+      if (a === 'next') location.hash = 'floor-' + nextF.n;
+      else if (a === 'loop') { T.pendingLoop = { a: +worst[0], b: Math.min(sc.bars - 1, +worst[0] + 1) }; route(); location.hash = 'floor-' + f.n + '-practice'; }
+      else if (a === 'again') { /* stay */ }
+    };
+  }
+
+  // ================= DRILLS =================
+  function drillsView(which) {
+    reset();
+    const list = [['rush', 'Note Rush', 'A note appears — play it. 60 seconds. Trains reading, especially treble clef.'], ['ear', 'Interval Ear', 'Hear two notes, name the distance. 10 rounds.'], ['chord', 'Chord Builder', 'See a chord name, play it in any position. 10 rounds.'], ['rhythm', 'Rhythm Tap', 'Read a one-bar rhythm and tap it (space, a key, or the pad).']];
+    if (!which) {
+      app().innerHTML = `<div class="page"><h1>Drills</h1><p class="lede">Short, focused games for the skills that take longest: reading notes, hearing intervals, finding chords, keeping time.</p>
+      <div class="drillgrid">${list.map(([k, t, d]) => `<a class="card drill" href="#drill-${k}"><h2>${t}</h2><p>${d}</p><small class="muted">${S.drills[k] ? 'Best: ' + S.drills[k] : 'Not played yet'}</small></a>`).join('')}</div></div>`;
+      return;
+    }
+    const item = list.find(x => x[0] === which); if (!item) { location.hash = 'drills'; return; }
+    app().innerHTML = `<div class="page"><a class="back" href="#drills">← Drills</a><h1>${item[1]}</h1><p class="lede">${item[2]}</p><div id="drill"></div></div>`;
+    ({ rush: rushDrill, ear: earDrill, chord: chordDrill, rhythm: rhythmDrill })[which]($('#drill'));
+  }
+  const best = (k, v) => { const b = parseFloat(S.drills[k]) || 0; if (v > b) { S.drills[k] = v; T.save(); return true; } return false; };
+
+  function rushDrill(el) {
+    const ranges = { 'treble-c': ['treble', 60, 67, 'C position'], 'treble': ['treble', 62, 79, 'Treble staff'], 'treble-ledger': ['treble', 55, 84, 'Treble + ledger lines'], 'bass-c': ['bass', 48, 55, 'C position (bass)'], 'bass': ['bass', 43, 57, 'Bass staff'], 'grand': ['grand', 43, 79, 'Both clefs'] };
+    el.innerHTML = `<div class="card"><div class="row wrap"><label class="fld">Range <select id="rr">${Object.entries(ranges).map(([k, v]) => `<option value="${k}">${v[3]}</option>`).join('')}</select></label><button class="btn primary" id="rgo">Start (60 s)</button><span class="rstat" id="rs"></span></div>
+      <div class="paper rush" id="rnote"></div><div class="kbwrap"><div id="rkb"></div></div></div>`;
+    const kb = new T.Piano($('#rkb'), 41, 84, {});
+    let run = null;
+    $('#rgo').onclick = () => {
+      if (run) return;
+      const [clef, lo, hi] = ranges[$('#rr').value]; let target = 0, ok = 0, bad = 0, endAt = performance.now() + 60000;
+      const next = () => { let m; do { m = lo + Math.floor(Math.random() * (hi - lo + 1)); } while (T.isBlack(m) || m === target); target = m; const c = clef === 'grand' ? (m < 60 ? 'bass' : 'treble') : clef; miniStaff($('#rnote'), T.staffAbc([m], c), 2.2); I.expect([m]); };
+      run = I.on(ev => { const hit = ev.midi === target || (ev.src === 'mic' && S.settings.lenient && ev.midi % 12 === target % 12); if (hit) { ok++; kb.flash(ev.midi, 'ok'); next(); } else { bad++; kb.flash(ev.midi, 'bad'); } });
+      next(); T.audio();
+      const tick = () => { const left = Math.max(0, endAt - performance.now()); $('#rs').textContent = `${Math.ceil(left / 1000)} s · ${ok} right · ${bad} wrong`; if (left > 0 && run) requestAnimationFrame(tick); else finish(); };
+      const finish = () => { if (!run) return; run(); run = null; I.expect([]); const rec = best('rush', ok); T.day().min += 1; T.day().runs++; T.save(); T.addXP(Math.max(3, ok), 'Note Rush'); $('#rs').textContent = `${ok} notes in 60 s${rec ? ' — new best!' : ''} · ${bad} wrong`; };
+      requestAnimationFrame(tick);
+    };
+    cleanup = () => { if (run) run(); run = null; I.expect([]); };
+  }
+
+  function earDrill(el) {
+    const IV = [[2, 'Major 2nd'], [3, 'Minor 3rd'], [4, 'Major 3rd'], [5, 'Perfect 4th'], [7, 'Perfect 5th'], [9, 'Major 6th'], [12, 'Octave']];
+    let round = 0, ok = 0, cur = null;
+    el.innerHTML = `<div class="card center"><p class="rstat" id="es">Round 1 of 10</p><button class="btn primary big" id="eplay">Play interval</button><div class="opts" id="eo">${IV.map(([s, n]) => `<button class="opt" data-s="${s}">${n}</button>`).join('')}</div><p id="ewhy"></p></div>`;
+    const newQ = () => { if (!$('#es')) return; const root = 57 + Math.floor(Math.random() * 12); cur = { root, s: IV[Math.floor(Math.random() * IV.length)][0] }; play(); };
+    const play = () => { const t = T.audio().currentTime + 0.05; T.playNote(cur.root, t, 0.6); T.playNote(cur.root + cur.s, t + 0.7, 0.8); };
+    $('#eplay').onclick = () => { if (!cur) newQ(); else play(); };
+    $$('#eo .opt').forEach(b => b.onclick = () => {
+      if (!cur) return; const right = +b.dataset.s === cur.s; if (right) ok++;
+      $('#ewhy').innerHTML = right ? '<b class="ok">Right.</b>' : `<b class="no">It was ${cur.s === 12 ? 'an' : 'a'} ${IV.find(x => x[0] === cur.s)[1].replace('Octave', 'octave')}.</b> ${cur.s === 7 ? 'Tip: the 5th sounds open and hollow (Twinkle, Twinkle).' : cur.s === 5 ? 'Tip: the 4th is "Here comes the bride".' : cur.s === 12 ? 'Tip: the octave sounds like the same note, higher.' : ''}`;
+      round++; cur = null;
+      if (round >= 10) { best('ear', ok); T.addXP(ok * 2, 'Interval Ear'); T.day().runs++; T.save(); $('#es').textContent = `${ok} / 10 — ${ok >= 8 ? 'great ears' : 'keep going'}`; round = 0; ok = 0; }
+      else { $('#es').textContent = `Round ${round + 1} of 10 · ${ok} right`; setTimeout(newQ, 900); }
+    });
+  }
+
+  function chordDrill(el) {
+    const CH = [['C major', [0, 4, 7]], ['F major', [5, 9, 0]], ['G major', [7, 11, 2]], ['A minor', [9, 0, 4]], ['D minor', [2, 5, 9]], ['E minor', [4, 7, 11]], ['D major', [2, 6, 9]], ['G7', [7, 11, 2, 5]], ['A major', [9, 1, 4]], ['E major', [4, 8, 11]], ['C7', [0, 4, 7, 10]], ['B♭ major', [10, 2, 5]]];
+    let round = 0, ok = 0, cur = null, buf = [], timer = null, tries = 0;
+    el.innerHTML = `<div class="card center"><p class="rstat" id="cs">Round 1 of 10</p><div class="chordname" id="cn">—</div><p class="muted">Play all the notes together (any inversion or octave).</p><div class="row center"><button class="btn primary" id="cgo">Start</button><button class="btn ghost" id="chint">Show me</button></div><div class="kbwrap"><div id="ckb"></div></div><p id="cwhy"></p></div>`;
+    const kb = new T.Piano($('#ckb'), 48, 76, {});
+    const newQ = () => { if (!$('#cn')) return; cur = CH[Math.floor(Math.random() * Math.min(CH.length, 6 + round))]; tries = 0; $('#cn').textContent = cur[0]; kb.setHints([]); $('#cwhy').textContent = ''; I.expect(cur[1].map(pc => 60 + pc)); };
+    const judge = () => {
+      if (!$('#cwhy') || !cur) return; const pcs = new Set(buf.map(m => m % 12)); buf = [];
+      const need = new Set(cur[1]); const good = [...need].every(x => pcs.has(x)) && [...pcs].every(x => need.has(x));
+      if (good) { ok++; round++; $('#cwhy').innerHTML = '<b class="ok">Yes!</b>'; if (round >= 10) { best('chord', ok); T.addXP(ok * 2, 'Chord Builder'); T.day().runs++; T.save(); $('#cs').textContent = `${ok} / 10`; cur = null; round = 0; ok = 0; return; } $('#cs').textContent = `Round ${round + 1} of 10 · ${ok} right`; setTimeout(newQ, 700); }
+      else { tries++; $('#cwhy').innerHTML = `<b class="no">Heard ${[...pcs].map(pc => T.pcName(pc)).join(' ')}.</b> ${tries >= 2 ? 'Tap "Show me" for a hint.' : 'Try again.'}`; }
+    };
+    const off = I.on(ev => { if (!cur) return; buf.push(ev.midi); kb.flash(ev.midi, 'heard'); clearTimeout(timer); timer = setTimeout(judge, 650); });
+    $('#cgo').onclick = () => { T.audio(); newQ(); };
+    $('#chint').onclick = () => { if (!cur) return; const root = 60 + cur[1][0]; kb.setHints(cur[1].map((pc, i) => [root + ((pc - cur[1][0] + 12) % 12), ['R', '3', '5', '7'][i]])); round++; $('#cs').textContent = `Round ${round + 1} of 10 · ${ok} right (hint used)`; };
+    cleanup = () => { off(); I.expect([]); clearTimeout(timer); };
+  }
+
+  function rhythmDrill(el) {
+    const P = [['B4 B4', 'halves'], ['B2 B2 B2 B2', 'quarters'], ['B2 B2 B4', 'quarters + half'], ['B B B2 B2 B2', 'eighths'], ['B3 B B2 B2', 'dotted quarter'], ['B2 z2 B2 B2', 'quarter rest'], ['B B B B B2 B2', 'eighth pairs'], ['B2 B B2 B B2', 'syncopation'], ['(3BBB (3BBB B4', 'triplets'], ['BBBB B2 B2', 'mixed eighths'], ['B6 B2', 'dotted half + quarter'], ['B B2 B B2 B2', 'off-beats']];
+    let pat = null, taps = [], T0 = 0, run = false;
+    el.innerHTML = `<div class="card center"><div class="row center wrap"><button class="btn primary" id="tnew">New rhythm</button><button class="btn" id="tgo">Tap it (4 clicks count-in)</button></div><div class="paper rush" id="trh"></div><button class="pad" id="tpad">TAP</button><div class="tline" id="tline"></div><p id="twhy" class="muted">Tap with space, the pad, or any piano key.</p></div>`;
+    const level = Math.max(...T.FLOORS.filter(f => (S.floors[f.id] || {}).quiz).map(f => f.w), 1);
+    const pool = P.slice(0, Math.min(P.length, 4 + level * 2));
+    const draw = () => miniStaff($('#trh'), `X:1\nM:4/4\nL:1/8\nK:C clef=perc\n${pat[0]} |]`, 1.8);
+    const onsets = () => { const div = document.createElement('div'); div.style.cssText = 'position:absolute;left:-9999px;width:500px'; document.body.appendChild(div); const vo = ABCJS.renderAbc(div, `X:1\nM:4/4\nL:1/8\nK:C\n${pat[0]} |]`)[0]; const seq = vo.setUpAudio({}); div.remove(); return seq.tracks[0].filter(e => e.cmd === 'note').map(e => e.start); };
+    $('#tnew').onclick = () => { pat = pool[Math.floor(Math.random() * pool.length)]; draw(); $('#tline').innerHTML = ''; $('#twhy').textContent = 'Pattern: ' + pat[1]; };
+    const tap = () => { if (!run) return; taps.push(T.now()); const p = document.createElement('i'); $('#tpad').classList.add('hit'); setTimeout(() => $('#tpad').classList.remove('hit'), 90); };
+    $('#tpad').onpointerdown = e => { e.preventDefault(); tap(); };
+    const off = I.on(() => tap());
+    T.onSpace = tap;
+    $('#tgo').onclick = () => {
+      if (!pat) $('#tnew').onclick(); if (run) return;
+      const c = T.audio(), beat = 60 / 80, start = c.currentTime + 0.2; for (let b = 0; b < 4; b++) T.click(start + b * beat, b === 0);
+      T0 = start + 4 * beat; taps = []; run = true;
+      for (let b = 0; b < 4; b++) T.click(T0 + b * beat, false);
+      setTimeout(() => {
+        run = false; if (!$('#tline')) return; const exp = onsets().map(s => T0 + s * 4 * beat);
+        const used = new Set(); let hits = 0, err = 0;
+        const marks = exp.map(t => { let bi = -1, bd = 1; taps.forEach((x, i) => { const d = Math.abs(x - t); if (!used.has(i) && d < bd) { bd = d; bi = i; } }); if (bi >= 0 && bd < 0.15) { used.add(bi); hits++; err += bd; return ['ok', (taps[bi] - T0) / (4 * beat)]; } return ['miss', (t - T0) / (4 * beat)]; });
+        const extra = taps.length - used.size;
+        $('#tline').innerHTML = exp.map(t => `<b style="left:${(t - T0) / (4 * beat) * 100}%"></b>`).join('') + marks.map(([c2, x]) => `<i class="${c2}" style="left:${Math.min(100, Math.max(0, x * 100))}%"></i>`).join('') + taps.filter((_, i) => !used.has(i)).map(x => `<i class="extra" style="left:${Math.min(100, Math.max(0, (x - T0) / (4 * beat) * 100))}%"></i>`).join('');
+        const sc = Math.round(100 * hits / exp.length) - extra * 10;
+        $('#twhy').textContent = `${hits}/${exp.length} on time${extra ? ', ' + extra + ' extra taps' : ''}${hits ? ', average error ' + Math.round(err / hits * 1000) + ' ms' : ''}.`;
+        best('rhythm', Math.max(0, sc)); T.addXP(hits >= exp.length ? 5 : 2, 'Rhythm Tap'); T.save();
+      }, (T0 - c.currentTime + 4 * beat + 0.4) * 1000);
+    };
+    cleanup = () => { off(); T.onSpace = null; };
+  }
+
+  // ================= SYLLABUS =================
+  function syllabusView() {
+    const rows = [
+      ['1', 'First Steps', 'Prep A / Initial', 'Five-finger C position both hands; finger independence', 'Note values, 4/4 & 3/4, treble & bass landmarks, grand staff', 'Ode to Joy, Lightly Row'],
+      ['2', 'Reading & Rhythm', 'Prep B / Initial–Gr 1', 'G position, staccato/legato, dynamics', 'Intervals 2nd–5th, rests, ties vs slurs, accidentals, half/whole steps', 'Jingle Bells, When the Saints'],
+      ['3', 'Chords & Harmony', 'Level 1 / Grade 1', 'Triads, I–IV–V7 shapes, waltz bass, first hand independence', 'Triads, primary chords, eighths, dotted quarter, key of F, ternary form, cadences', 'Auld Lang Syne, Amazing Grace, Twinkle (Mozart)'],
+      ['4', 'Scales & Keys', 'Level 2 / Grades 1–2', 'One-octave scales C G D, A minor (natural + harmonic) hands separately', 'Major-scale pattern, key signatures, order of sharps, relative minor, modes, circle of fifths, binary form', 'Minuet in G (Petzold), Greensleeves, Drunken Sailor'],
+      ['5', 'Hand Independence', 'Level 3 / Grade 2', 'Alberti bass, 16ths, triplets, syncopation, 6/8', 'Compound time, syncopation, canon/round, ground bass', 'Row Your Boat (round), Canon in D'],
+      ['6', 'Colour & Pedal', 'Level 4 / Grade 3', 'Triad inversions, 2-octave arpeggios, sustain pedal', 'Inversions, seventh chords (maj7, dom7, min7), ii–V–I', 'Gymnopédie No. 1 (opening)'],
+      ['7', 'Intermediate Gate', 'Levels 5–7 / Grades 4–5', '2-octave contrary-motion scales, cadences in 4 keys', 'Scale-degree names, cadence types, secondary dominants, diminished 7ths, rondo form', 'Für Elise (A section), Bach Prelude in C']
+    ];
+    app().innerHTML = `<div class="page syl">
+      <h1>The syllabus behind the tower</h1>
+      <p class="lede">44 floors from your first five-finger position to the intermediate gate. The ladder follows the Royal Conservatory (RCM) graded levels, cross-referenced with ABRSM grades, so every floor maps to a real exam standard. "Intermediate" here means roughly RCM Levels 5–7 / ABRSM Grades 4–5: Bach's Prelude in C is usually placed around Level 6 and Für Elise around Level 7.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Wing</th><th>Name</th><th>RCM / ABRSM</th><th>Technique</th><th>Theory</th><th>Pieces</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="sylgrid">
+      <section class="card"><h2>How you practise (the rules the app follows)</h2><ul class="bul">
+        <li><b>Accuracy beats volume.</b> In a study of pianists, the percentage of correct attempts during practice predicted next-day performance; total time and number of repetitions did not (Duke, Simmons &amp; Cash, 2009). Wait mode exists for this.</li>
+        <li><b>Hard bits first, hands separately, then together</b> (Chang, <i>Fundamentals of Piano Practice</i>, free online). The breakdown tab always ranks the hard spots.</li>
+        <li><b>Slow → +10%.</b> Raise the tempo only after three clean runs in a row.</li>
+        <li><b>Short daily sessions</b> of 10–15 minutes, opening with a 1-minute replay of yesterday's chunk.</li>
+        <li><b>Mix it up.</b> Interleaving different tasks feels harder but sticks better than repeating one thing (Carter &amp; Grahn, 2016) — the daily plan mixes a drill, a review and the new floor.</li>
+        <li><b>Spaced review.</b> Cleared floors come back after 2, 4, 8, 16… days.</li></ul></section>
+      <section class="card"><h2>Books and free resources</h2><ul class="bul">
+        <li><b>Method book (pick one):</b> Alfred's Basic Adult Piano Course (you have Level 1) or Faber <i>Adult Piano Adventures</i> 1–2 — both are the standard Reddit/teacher picks for adult self-learners. Borrow via the library.</li>
+        <li><b>Practice method:</b> Chuan C. Chang, <i>Fundamentals of Piano Practice</i> — free.</li>
+        <li><b>Public-domain repertoire after the tower:</b> Anna Magdalena Notebook, Burgmüller Op. 100, Schumann <i>Album for the Young</i> Op. 68, Clementi Sonatinas Op. 36 — free on IMSLP and Mutopia.</li>
+        <li><b>Theory drills:</b> musictheory.net, teoria.com, musicca.com.</li></ul></section>
+      <section class="card"><h2>Your target songs</h2><p>"A Whole New World" and "Love Is an Open Door" are copyrighted, so they are not inside the app. Borrow a Hal Leonard easy-piano songbook from the library. They need syncopation, eighth notes, LH broken chords and keys up to 2–3 sharps or flats — all covered by the end of <b>Wing 5</b>. Then use the sheet-music-breakdown skill in guide mode on your copy.</p></section>
+      <section class="card"><h2>How the listening works</h2><ul class="bul small">
+        <li>The microphone feeds an FFT; each note's overtone series is scored (harmonic-sum salience) and explained-away notes are cancelled one by one.</li>
+        <li>After every attack, only the sound that is <i>new</i> since just before the attack is analysed — so held and pedalled notes don't count again.</li>
+        <li>Because the app knows which notes should come next, it checks those first ("multi-pitch validation", the same idea Fraunhofer IDMT built for Skoove).</li>
+        <li>A digital piano over USB-MIDI is exact; the microphone is very good for single notes and simple chords, less reliable for fast dense passages and octave doublings.</li></ul></section>
+      </div>
+      <h2>Sources</h2><ul class="src small">
+        <li><a href="https://colorinmypiano.com/2022/07/19/freebie-technical-requirements-charts-for-rcms-2022-piano-syllabus/">RCM 2022 technical requirements charts (ColorInMyPiano)</a></li>
+        <li><a href="https://www.structural-learning.com/research-briefings/practise-the-hard-bit">Duke, Simmons &amp; Cash (2009) research briefing</a></li>
+        <li><a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2016.01251/pdf">Carter &amp; Grahn (2016), blocked vs interleaved practice</a></li>
+        <li><a href="https://fundamentals-of-piano-practice.readthedocs.io/chapter1/">Chang, Fundamentals of Piano Practice</a></li>
+        <li><a href="https://idmt.fraunhofer.de/en/Press_and_Media/press_releases/2016/skoove.html">Fraunhofer IDMT &amp; Skoove: polyphonic note validation</a></li>
+        <li><a href="https://www.musicnotes.com/now/tips/20-piano-classics-every-student-should-learn/">Musicnotes: levels of Minuet in G, Prelude in C, Für Elise</a></li>
+        <li><a href="https://pianoadventures.com/piano-books/basic-faqs/adult-learners/">Faber: adult self-learner FAQ</a></li></ul>
+    </div>`;
+  }
+
+  // ================= SETTINGS =================
+  function settingsView() {
+    reset();
+    const st = S.settings;
+    app().innerHTML = `<div class="page set">
+      <h1>Settings</h1>
+      <section class="card"><h2>How do you play?</h2>
+        <div class="choice">${[['mic', 'Acoustic piano', 'Use the microphone'], ['midi', 'Digital piano', 'USB-MIDI cable (most accurate)'], ['keys', 'No piano right now', 'Computer keys and touch']].map(([k, t, d]) => `<button data-v="${k}" class="${st.input === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+        <div class="row wrap"><button class="btn primary" id="smic">${I.mic ? 'Stop microphone' : 'Start microphone'}</button><button class="btn" id="smidi">Connect MIDI</button><span id="smidis" class="muted"></span></div>
+      </section>
+      <section class="card"><h2>Microphone check</h2><p class="muted">Play single notes, then a chord. Detected notes light up. If quiet notes are missed, raise sensitivity; if random notes appear, lower it.</p>
+        <div class="meter"><i id="slev"></i></div><p id="sheard" class="heard">&nbsp;</p>
+        <div class="kbwrap"><div id="skb"></div></div>
+        <label class="fld">Sensitivity <input type="range" id="sgate" min="0" max="1" step="0.01"></label>
+        <label class="fld">Tuning A4 = <output id="sa4v">${st.a4}</output> Hz <input type="range" id="sa4" min="425" max="450" step="1" value="${st.a4}"></label>
+        <label class="fld">Mic delay correction <output id="slatv">${Math.round(st.latency * 1000)}</output> ms <input type="range" id="slat" min="0" max="0.15" step="0.005" value="${st.latency}"></label>
+        <label class="fld chk"><input type="checkbox" id="slen" ${st.lenient ? 'checked' : ''}> Accept the right note in the wrong octave (mic only)</label>
+      </section>
+      <section class="card"><h2>Sound &amp; display</h2>
+        <label class="fld">App volume <input type="range" id="svol" min="0" max="1" step="0.05" value="${st.vol}"></label>
+        <label class="fld">Metronome <input type="range" id="smet" min="0" max="1" step="0.05" value="${st.met}"></label>
+        <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
+        <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
+        <label class="fld chk"><input type="checkbox" id="sall" ${st.allClimbs ? 'checked' : ''}> Scale Climb: unlock every exercise now (otherwise they open as you climb the tower)</label>
+      </section>
+      <section class="card"><h2>Your floors</h2><p class="muted">Paste ABC notation — for example from the sheet-music-breakdown skill, abcnotation.com or Mutopia — to practise any public-domain piece with wait mode and highlighting. Use voice 1 for the right hand and voice 2 for the left.</p>
+        <input id="ctitle" placeholder="Title" class="inp"><textarea id="cabc" class="inp" rows="7" placeholder="X:1&#10;M:4/4&#10;L:1/4&#10;Q:1/4=80&#10;K:C&#10;V:1 clef=treble&#10;V:2 clef=bass&#10;[V:1] C D E F | G4 |]&#10;[V:2] C,4 | G,4 |]"></textarea>
+        <div class="row"><button class="btn primary" id="cadd">Add floor</button><span id="cmsg" class="muted"></span></div>
+        <p class="muted small">Floor packs from the skill (JSON with title, abc and tips) can be pasted here too.</p><ul class="clist">${S.custom.map((c, i) => `<li><a href="#floor-${100 + i}">${esc(c.title)}</a> <button class="btn ghost sm" data-del="${i}">Remove</button></li>`).join('')}</ul>
+      </section>
+      <section class="card"><h2>Install as a desktop app</h2>
+        ${matchMedia('(display-mode: standalone)').matches ? '<p>Running as an installed app. Updates arrive automatically.</p>' : location.protocol.startsWith('http') ? `<p class="muted">Tonleiter works offline once installed and gets its own window and desktop icon.</p>${T.installEvt ? '<button class="btn primary" id="sinst">Install Tonleiter</button>' : '<ul class="bul small"><li><b>Chrome / Edge (Windows, Mac, Linux):</b> click the install icon at the right of the address bar, or menu → "Install Tonleiter".</li><li><b>Safari on Mac:</b> File → Add to Dock.</li><li><b>iPad / iPhone:</b> Share → Add to Home Screen. <b>Android:</b> menu → Install app.</li></ul>'}` : '<p class="muted">You opened the downloaded file. To install it as an app, open the online version (link in the README) in Chrome or Edge and click "Install app".</p>'}
+      </section>
+      <section class="card"><h2>Progress</h2><p class="muted">Progress is saved in this browser. Copy the code to back it up or move it to another computer.</p>
+        <div class="row wrap"><button class="btn" id="pexp">Copy backup code</button><button class="btn" id="pimp">Load a code</button><button class="btn ghost" id="preset">Reset everything</button></div>
+        <textarea id="pcode" class="inp" rows="3" placeholder="Backup code appears here / paste one to load"></textarea><span id="pmsg2" class="muted"></span>
+      </section></div>`;
+    const kb = new T.Piano($('#skb'), 36, 96, {});
+    const g2s = g => Math.round(100 * (1 - Math.log(g / 0.0006) / Math.log(0.012 / 0.0006))) / 100, s2g = v => 0.0006 * Math.pow(0.012 / 0.0006, 1 - v);
+    $('#sgate').value = g2s(st.gate);
+    $('#sgate').oninput = e => { I.setGate(s2g(+e.target.value)); T.save(); };
+    $('#sa4').oninput = e => { I.setA4(+e.target.value); $('#sa4v').textContent = e.target.value; T.save(); };
+    $('#slat').oninput = e => { st.latency = +e.target.value; if (I.mic) I.mic.tracker.latency = st.latency; $('#slatv').textContent = Math.round(st.latency * 1000); T.save(); };
+    $('#slen').onchange = e => { st.lenient = e.target.checked; T.save(); };
+    $('#svol').oninput = e => { T.setVolume(+e.target.value); T.save(); };
+    $('#smet').oninput = e => { st.met = +e.target.value; T.save(); };
+    $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
+    $('#slab').onchange = e => { st.labels = e.target.checked; T.save(); };
+    $('#sall').onchange = e => { st.allClimbs = e.target.checked; T.save(); };
+    $$('.choice button').forEach(b => b.onclick = async () => { st.input = b.dataset.v; T.save(); $$('.choice button').forEach(x => x.classList.toggle('on', x === b)); if (st.input === 'mic') await I.startMic(); else if (I.mic) I.stopMic(); if (st.input === 'midi') await I.startMidi(); settingsView(); });
+    $('#smic').onclick = async () => { if (I.mic) I.stopMic(); else { await I.startMic(); st.input = 'mic'; T.save(); } settingsView(); };
+    $('#smidi').onclick = async () => { const ok = await I.startMidi(); $('#smidis').textContent = ok ? (I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'MIDI ready — no device found. Plug in and turn on the piano.') : 'This browser has no Web MIDI (use Chrome or Edge).'; };
+    if (I.midi) $('#smidis').textContent = I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'No MIDI device found.';
+    const off = I.on(ev => { kb.flash(ev.midi, 'ok'); $('#sheard').textContent = 'Heard ' + T.name(ev.midi) + (ev.src === 'mic' ? '' : ' (' + ev.src + ')'); });
+    let raf = 0; const lev = () => { const l = I.level || 0; $('#slev').style.width = Math.min(100, Math.sqrt(l) * 400) + '%'; $('#slev').classList.toggle('gate', l > S.settings.gate); raf = requestAnimationFrame(lev); }; lev();
+    $('#cadd').onclick = () => {
+      let title = $('#ctitle').value.trim(), abc = $('#cabc').value.trim(), tips = [];
+      if (abc.startsWith('{')) { try { const pk = JSON.parse(abc); abc = pk.abc || ''; title = title || pk.title; tips = pk.tips || []; } catch (e) { $('#cmsg').textContent = 'That floor pack is not valid JSON.'; return; } }
+      title = title || (abc.match(/^T:\s*(.+)$/m) || [])[1] || 'My piece';
+      const piece = parseRaw(abc, title);
+      if (!piece) { $('#cmsg').textContent = 'That doesn\'t look like ABC (need at least a K: line and notes).'; return; }
+      try { const tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-9999px;width:800px'; document.body.appendChild(tmp); new T.Score(tmp, piece).render(); tmp.remove(); } catch (e) { $('#cmsg').textContent = 'abcjs could not read that: ' + e.message; return; }
+      S.custom.push({ id: 'c' + Date.now(), title, piece, tips }); T.save(); $('#cmsg').textContent = 'Added.'; settingsView();
+    };
+    $$('[data-del]').forEach(b => b.onclick = () => { S.custom.splice(+b.dataset.del, 1); T.save(); settingsView(); });
+    if ($('#sinst')) $('#sinst').onclick = T.install;
+    $('#pexp').onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('#pcode').value = code; try { await navigator.clipboard.writeText(code); $('#pmsg2').textContent = 'Copied.'; } catch (e) { $('#pmsg2').textContent = 'Select the code and copy it.'; } };
+    $('#pimp').onclick = () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#pcode').value.trim())))); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); T.save(); $('#pmsg2').textContent = 'Loaded.'; header(); } catch (e) { $('#pmsg2').textContent = 'That code is not valid.'; } };
+    let armed = false; $('#preset').onclick = () => { if (!armed) { armed = true; $('#preset').textContent = 'Tap again to erase all progress'; return; } localStorage.removeItem('tonleiter.v1'); location.reload(); };
+    cleanup = () => { off(); cancelAnimationFrame(raf); };
+  }
+  // raw ABC → piece object with voices
+  function parseRaw(abc, title) {
+    if (!/^K:/m.test(abc) || !/[A-Ga-g]/.test(abc.replace(/^[A-Za-z]:.*$/mg, ''))) return null;
+    const get = (k, d) => { const m = abc.match(new RegExp('^' + k + ':\\s*(.+)$', 'm')); return m ? m[1].trim() : d; };
+    const q = get('Q', '1/4=80'), qm = q.match(/(\d+)\/(\d+)\s*=\s*(\d+)/) || q.match(/^(\d+)$/);
+    const tempo = qm ? (qm.length > 2 ? +qm[3] * (+qm[1] / +qm[2]) * 4 : +qm[1]) : 80;
+    const K = get('K', 'C').split(/\s/)[0];
+    // split voices: [V:n] music or V:n lines followed by music
+    const body = abc.split('\n').filter(l => !/^[A-UW-Za-z]:/.test(l) && !/^%/.test(l));
+    const voices = {}; let cur = '1';
+    for (const line of body) {
+      const m = line.match(/^\[?V:\s*(\S+?)\]?(\s|$)(.*)$/);
+      if (m) { cur = m[1]; const rest = m[3] || ''; const clef = (line.match(/clef=(\w+)/) || [])[1]; voices[cur] = voices[cur] || { m: '', clef: clef || null }; if (clef) voices[cur].clef = clef; if (!/clef=|name=/.test(rest)) voices[cur].m += ' ' + rest; continue; }
+      voices[cur] = voices[cur] || { m: '', clef: null }; voices[cur].m += ' ' + line;
+    }
+    const list = Object.values(voices).filter(v => v.m.trim());
+    if (!list.length) return null;
+    return { title, by: get('C', 'Your sheet'), src: 'Added by you', M: get('M', '4/4'), L: get('L', '1/8'), tempo: Math.round(tempo), K,
+      voices: list.map((v, i) => ({ h: v.clef === 'bass' || (i > 0 && v.clef !== 'treble') ? 'L' : 'R', clef: v.clef || (i ? 'bass' : 'treble'), m: v.m.trim() })) };
+  }
+
+  // ================= ONBOARDING + BOOT =================
+  function onboarding() {
+    if (S.onboarded) return;
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="mbox card"><small class="eyebrow">Welcome to Tonleiter</small><h2>How will you play?</h2><p>The app listens and waits for the right notes. Pick your setup — you can change it in Settings.</p>
+      <div class="choice">${[['mic', 'Acoustic piano', 'Microphone'], ['midi', 'Digital piano', 'USB-MIDI'], ['keys', 'Just exploring', 'Computer keys']].map(([k, t, d]) => `<button data-v="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>`;
+    document.body.appendChild(m);
+    $$('button', m).forEach(b => b.onclick = async () => { S.settings.input = b.dataset.v; S.onboarded = true; T.save(); m.remove(); T.audio(); if (b.dataset.v === 'mic') await I.startMic(); if (b.dataset.v === 'midi') await I.startMidi(); header(); });
+  }
+  // installable app (PWA): offline cache + install prompt
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); T.installEvt = e; header(); });
+  window.addEventListener('appinstalled', () => { T.installEvt = null; header(); T.toast('Installed — find Tonleiter on your desktop or in your apps.'); });
+  T.install = async () => { const e = T.installEvt; if (!e) { location.hash = 'settings'; return; } e.prompt(); try { await e.userChoice; } catch (x) { } T.installEvt = null; header(); };
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  function boot() {
+    route(); onboarding();
+    // MIDI needs no gesture; the mic and audio do — start them on the first tap.
+    if (S.settings.input === 'midi') I.startMidi();
+    const first = async () => { window.removeEventListener('pointerdown', first, true); T.audio(); if (S.settings.input === 'mic' && S.onboarded && !I.mic) await I.startMic(); };
+    window.addEventListener('pointerdown', first, true);
+  }
+  T.route = route; T.analyze = analyze; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

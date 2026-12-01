@@ -1,0 +1,53 @@
+# Tonleiter — a piano tower
+
+**Learn piano from your first five-finger position to intermediate (≈ RCM Level 6–7 / ABRSM Grade 4–5).**
+Tonleiter listens to you play — through the microphone on an acoustic piano or USB-MIDI on a digital one — waits for the right notes, highlights the score as you go, and turns practice into a climb.
+
+**▶ Open the app: https://jojonass.github.io/tonleiter/** — then click **Install app** (Chrome / Edge) to get a desktop app that works offline.
+No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open it in Chrome or Edge.
+
+![Scale Climb](docs/climb.gif)
+
+## What's inside
+
+- **The tower — 44 floors in 7 wings**, mapped to RCM / ABRSM levels. Each floor = one music-theory idea + one piece. Bosses at the end of every wing; the final boss is Bach's Prelude in C.
+- **Learn → Check → Breakdown → Practice** on every floor:
+  - plain-English theory with a tappable keyboard, then a 5-question check (answer note questions by *playing* them);
+  - an automatic breakdown: hand positions and shifts, symbols, the hardest bars, practice chunks and a day-by-day plan;
+  - **Listen**, **Wait mode** (the score waits for the right notes) and **Play-along** (timed, scored, tells you if you rush or drag).
+- **Scale Climb** — a game for technique: pentascales in all keys, major & minor scales (1–2 octaves, hands separate or together), arpeggios, triad inversions, I–IV–V7–I and the chromatic scale, all with correct fingering. Climb at your own speed or against a metronome that speeds up as you get cleaner. Combos, hearts, bronze/silver/gold medals, a circle-of-fifths medal wheel, badges and a daily key.
+- **Drills** — Note Rush (sight-reading), Interval Ear, Chord Builder, Rhythm Tap.
+- **Your own pieces** — paste ABC notation (or a floor pack from the sheet-music-breakdown skill) and get the breakdown, wait mode and highlighting for it.
+- XP, levels, streaks, a 15-minute daily plan and spaced review of cleared floors.
+
+| | |
+|---|---|
+| ![Tower](docs/tower.png) | ![Practice](docs/practice.png) |
+| ![Breakdown](docs/breakdown.png) | ![Scale Climb](docs/climb-page.png) |
+
+## How the listening works
+
+- FFT harmonic-sum multi-pitch detection with iterative harmonic cancellation (Klapuri-style weights) and spectral-flux onsets.
+- After each attack only the *new* energy is analysed, so held and pedalled notes, room echo and damper noise don't count twice.
+- The app knows which notes should come next and checks those first ("multi-pitch validation", the same idea Fraunhofer IDMT built for Skoove).
+- Tested on synthetic piano recordings fed through Chrome's microphone: scales, block chords under a melody, both hands with octaves and the opening of Für Elise followed with no false mistakes; real wrong notes, including neighbour keys, are flagged. MIDI input is exact. The sustain pedal isn't detected.
+
+## The pieces
+
+All pieces are public domain (traditional tunes; Bach, Beethoven, Petzold, Pachelbel, Satie) or original études. Simplified bass lines are marked "arr.".
+
+## Build from source
+
+```
+cd app-src
+npm install          # abcjs
+python3 build.py     # → dist/tonleiter.html (single file) and site/ (installable web app)
+node test/detect.test.js   # listening-engine tests on synthetic piano audio
+```
+
+## Credits
+
+- Sheet music rendering: [abcjs](https://github.com/paulrosen/abcjs) (MIT, see `THIRD_PARTY_abcjs_LICENSE.md`).
+- Practice method: Duke, Simmons & Cash (2009) on accuracy in practice; Chang, *Fundamentals of Piano Practice*; Carter & Grahn (2016) on interleaving.
+
+MIT licensed.

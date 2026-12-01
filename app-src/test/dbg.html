@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body><div id="s" style="width:1000px"></div>
+<script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script src="../src/theory.js"></script><script src="../src/curriculum.js"></script><script src="../src/abcbuild.js"></script>
+<script>
+const T = window.Tonleiter; const f = T.FLOORS[5]; const {abc, ranges} = T.buildAbc(f.piece);
+const vo = ABCJS.renderAbc('s', abc, {add_classes:true})[0]; const seq = vo.setUpAudio({});
+window.OUT = {ranges, abcLen: abc.length, tracks: seq.tracks.map(t=>t.filter(e=>e.cmd==='note').map(e=>[e.pitch,e.startChar,abc.slice(e.startChar,e.endChar)]))};
+document.title='done';
+</script></body></html>

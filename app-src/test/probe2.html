@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><body><div id="s" style="width:900px"></div>
+<script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script>
+const abc = `X:1
+T:Probe
+M:3/4
+L:1/4
+Q:1/4=90
+K:F
+%%barnumbers 1
+%%score {1 2}
+V:1 clef=treble
+V:2 clef=bass
+C | F2 A/F/ | A2 G | F2 D | C2 C | F2 A/F/ | A2 G | c3- | c2 A |
+[V:2] z | F,3 | F,3 | B,,3 | F,3 | F,3 | C,3 | C,3 | F,3 |
+`;
+const vo = ABCJS.renderAbc("s", abc, {add_classes:true, staffwidth:860, wrap:{minSpacing:1.8,maxSpacing:2.7,preferredMeasuresPerLine:4}})[0];
+const seq = vo.setUpAudio({});
+const out = {warnings: vo.warnings};
+out.t0 = seq.tracks.map(t=>t.filter(e=>e.cmd==='note').slice(0,4).map(e=>[e.pitch,e.start,e.duration]));
+out.pickup = vo.getPickupLength();
+const classes = new Set(); document.querySelectorAll('#s svg *').forEach(e=>{const c=e.getAttribute('class'); if(c) c.split(' ').forEach(x=>{ if(!/abcjs-(l|m|mm|n|v|p|d)\d/.test(x) && !/abcjs-d\d/.test(x)) classes.add(x)})});
+out.classes=[...classes];
+out.bars = [...document.querySelectorAll('#s .abcjs-bar')].slice(0,5).map(b=>b.getAttribute('class'));
+out.staffEls = [...document.querySelectorAll('#s .abcjs-staff')].slice(0,3).map(b=>b.getAttribute('class')+' '+JSON.stringify(b.getBBox()));
+out.mm = [...document.querySelectorAll('#s .abcjs-mm1')].map(b=>b.getAttribute('class').split(' ').slice(0,2).join(' '));
+out.lines = vo.lines.length; out.svgH = document.querySelector('#s svg').getAttribute('height');
+out.parse = ABCJS.parseOnly(abc)[0].lines[0].staff[1].voices[0].slice(0,4).map(e=>({t:e.el_type,d:e.duration,rest:!!e.rest}));
+window.OUT=out; document.title='done';
+</script></body></html>

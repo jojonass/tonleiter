@@ -1,0 +1,17 @@
+{
+  "name": "Tonleiter — Piano Tower",
+  "short_name": "Tonleiter",
+  "description": "Learn piano from your first notes to intermediate: a 44-floor tower, real music theory, a listening wait mode and a scale-climbing game.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#151210",
+  "theme_color": "#151210",
+  "categories": ["education", "music"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

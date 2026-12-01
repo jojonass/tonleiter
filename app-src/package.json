@@ -1,0 +1,1 @@
+{ "name": "tonleiter", "private": true, "description": "Tonleiter piano tower — build: npm install && python3 build.py", "dependencies": { "abcjs": "6.4.4" } }

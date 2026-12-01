@@ -1,0 +1,418 @@
+/* Tonleiter core: state, audio, input (mic / MIDI / keys), piano widget, score, practice engine */
+(function () {
+  'use strict';
+  const T = window.Tonleiter;
+  const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  T.$ = $; T.$$ = $$; T.esc = esc;
+
+  // ================= STATE =================
+  const KEY = 'tonleiter.v1';
+  const DEF = () => ({ xp: 0, floors: {}, days: {}, drills: {}, custom: [], settings: { input: 'auto', gate: 0.0025, a4: 440, latency: 0.01, lenient: true, vol: 0.8, met: 0.5, accompany: true, labels: true } });
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.floors) { const d = DEF(); s.settings = Object.assign(d.settings, s.settings); return Object.assign(d, s); } } catch (e) { } return DEF(); }
+  const S = T.S = load();
+  T.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+  T.today = (off = 0) => { const d = new Date(Date.now() + off * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  T.fs = id => S.floors[id] || (S.floors[id] = { quiz: false, stars: 0, best: {}, review: null, bars: {} });
+  T.day = () => { const t = T.today(); return S.days[t] || (S.days[t] = { xp: 0, min: 0, runs: 0 }); };
+  T.addXP = (n, why) => { S.xp += n; T.day().xp += n; T.save(); T.toast('+' + n + ' XP · ' + why); T.emit('xp'); };
+  T.streak = () => { let n = 0, off = 0; if (!S.days[T.today()]) off = -1; while (S.days[T.today(off)]) { n++; off--; } return n; };
+  const bus = new Map();
+  T.on = (ev, fn) => { if (!bus.has(ev)) bus.set(ev, new Set()); bus.get(ev).add(fn); return () => bus.get(ev).delete(fn); };
+  T.emit = (ev, d) => { (bus.get(ev) || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); };
+  T.toast = msg => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1800); setTimeout(() => el.remove(), 2300); };
+
+  // ================= AUDIO =================
+  let ctx = null, master = null, pianoWave = null;
+  T.audio = () => {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+      master = ctx.createGain(); master.gain.value = S.settings.vol; master.connect(comp); comp.connect(ctx.destination);
+      const h = [0, 1, 0.6, 0.32, 0.24, 0.12, 0.09, 0.06, 0.035, 0.02, 0.015];
+      pianoWave = ctx.createPeriodicWave(new Float32Array(h.length), Float32Array.from(h));
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  T.now = () => (ctx ? ctx.currentTime : performance.now() / 1000);
+  T.setVolume = v => { S.settings.vol = v; if (master) master.gain.value = v; };
+  const selfPlayed = [];
+  T.playNote = (m, when, dur = 0.6, vel = 0.7) => {
+    const c = T.audio(); when = Math.max(when || c.currentTime, c.currentTime);
+    const f = 440 * Math.pow(2, (m - 69) / 12), o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.setPeriodicWave(pianoWave); o2.setPeriodicWave(pianoWave); o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 4;
+    lp.type = 'lowpass'; lp.Q.value = 0.5;
+    const bright = Math.min(12000, f * (6 + vel * 6));
+    lp.frequency.setValueAtTime(bright, when); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 2, 300), when + 1.4);
+    const peak = Math.max(1e-4, 0.22 * vel * (m < 48 ? 1.2 : 1)), decay = m < 48 ? 2.4 : m > 76 ? 0.9 : 1.6;
+    const end = when + Math.max(0.12, dur);
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(peak, when + 0.006);
+    g.gain.setTargetAtTime(peak * 0.35, when + 0.01, decay * 0.18); g.gain.setTargetAtTime(0.0001, end, 0.08);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
+    o.start(when); o2.start(when); o.stop(end + 0.6); o2.stop(end + 0.6);
+    selfPlayed.push({ m, t: when }); while (selfPlayed.length > 200) selfPlayed.shift();
+  };
+  T.click = (when, accent) => {
+    const c = T.audio(), o = c.createOscillator(), g = c.createGain();
+    o.type = 'square'; o.frequency.value = accent ? 1760 : 1175;
+    g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(1e-4, 0.16 * S.settings.met * (accent ? 1.3 : 1)), when + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+    o.connect(g); g.connect(master); o.start(when); o.stop(when + 0.07);
+    selfPlayed.push({ m: -1, t: when });
+  };
+
+  // ================= INPUT =================
+  const I = T.Input = { mode: 'keys', midi: null, midiNames: [], mic: null, listeners: new Set(), octave: 0, level: 0, expected: [] };
+  I.on = fn => { I.listeners.add(fn); return () => I.listeners.delete(fn); };
+  I.emit = ev => { T.emit('note', ev); [...I.listeners].forEach(f => { try { f(ev); } catch (e) { console.error(e); } }); };
+  I.noteOn = (midi, src, t) => { I.emit({ midi, src, t: t != null ? t : T.now(), on: true }); };
+  I.expect = arr => { I.expected = arr || []; if (I.mic && I.mic.tracker) I.mic.tracker.setExpected(I.expected); };
+  I.status = () => I.mic ? 'mic' : (I.midi && I.midiNames.length ? 'midi' : 'keys');
+  // MIDI
+  I.startMidi = async () => {
+    if (!navigator.requestMIDIAccess) return false;
+    try {
+      const acc = await navigator.requestMIDIAccess({ sysex: false });
+      I.midi = acc;
+      const bind = () => {
+        I.midiNames = [];
+        acc.inputs.forEach(inp => {
+          I.midiNames.push(inp.name);
+          inp.onmidimessage = e => {
+            const [st, n, v] = e.data, cmd = st & 0xf0;
+            const t = T.now() - Math.max(0, (performance.now() - e.timeStamp) / 1000);
+            if (cmd === 0x90 && v > 0) { T.audio(); I.noteOn(n, 'midi', t); }
+          };
+        });
+        T.emit('input');
+      };
+      acc.onstatechange = bind; bind();
+      return true;
+    } catch (e) { return false; }
+  };
+  // Microphone
+  I.startMic = () => I._micP || (I._micP = I._startMic().finally(() => { I._micP = null; }));
+  I._startMic = async () => {
+    const c = T.audio();
+    if (I.mic) return true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const src = c.createMediaStreamSource(stream);
+      const engine = new T.PitchEngine(c.sampleRate, { a4: S.settings.a4, gate: S.settings.gate });
+      if (I.range) engine.setRange(I.range[0], I.range[1]);
+      const an = c.createAnalyser(); an.fftSize = engine.long.n; an.smoothingTimeConstant = 0;
+      src.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const tracker = new T.NoteTracker(engine, {
+        latency: S.settings.latency,
+        onNote: ev => {
+          // drop our own speaker sound and metronome clicks
+          if (selfPlayed.some(s => (s.m === ev.midi || (s.m === -1 && ev.kind === 'steady')) && Math.abs(s.t - ev.t) < 0.25)) return;
+          if (selfPlayed.some(s => s.m === -1 && Math.abs(s.t - ev.t) < 0.06) && !I.expected.includes(ev.midi)) return;
+          I.emit({ midi: ev.midi, src: 'mic', t: ev.t, on: true, s: ev.s, peers: ev.peers });
+        },
+        onFrame: (fr) => { I.level = fr.rms; I.lastFrame = fr; }
+      });
+      tracker.setExpected(I.expected);
+      I.mic = { stream, src, an, buf, engine, tracker, run: true };
+      const loop = () => { if (!I.mic || !I.mic.run) return; an.getFloatTimeDomainData(buf); tracker.feed(buf, c.currentTime); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+      T.emit('input'); return true;
+    } catch (e) { T.toast('Microphone unavailable: ' + (e.message || e.name)); return false; }
+  };
+  I.stopMic = () => { if (!I.mic) return; I.mic.run = false; I.mic.stream.getTracks().forEach(t => t.stop()); I.mic = null; T.emit('input'); };
+  I.setGate = g => { S.settings.gate = g; if (I.mic) I.mic.engine.gate = g; };
+  I.setA4 = a => { S.settings.a4 = a; if (I.mic) I.mic.engine.setA4(a); };
+  I.setRange = (lo, hi) => { I.range = [lo, hi]; if (I.mic) I.mic.engine.setRange(lo, hi); };
+  // Computer keyboard: a w s e d f t g y h u j k o l p ; '
+  const KMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16, "'": 17 };
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z') { I.octave = Math.max(-3, I.octave - 1); T.toast('Keys: octave ' + (4 + I.octave)); return; }
+    if (k === 'x') { I.octave = Math.min(3, I.octave + 1); T.toast('Keys: octave ' + (4 + I.octave)); return; }
+    if (k === ' ' && T.onSpace) { e.preventDefault(); T.onSpace(); return; }
+    if (k in KMAP) { const m = 60 + KMAP[k] + 12 * I.octave; T.audio(); T.playNote(m, 0, 0.5); I.noteOn(m, 'keys'); e.preventDefault(); }
+  });
+
+  // ================= PIANO WIDGET =================
+  class Piano {
+    constructor(el, lo, hi, opt = {}) { this.el = el; this.opt = opt; this.hints = new Map(); this.setRange(lo, hi); }
+    setRange(lo, hi) {
+      while (T.isBlack(lo)) lo--; while (T.isBlack(hi)) hi++;
+      this.lo = lo; this.hi = hi; this.render();
+    }
+    render() {
+      const whites = []; for (let m = this.lo; m <= this.hi; m++) if (!T.isBlack(m)) whites.push(m);
+      const w = 100 / whites.length; let h = '';
+      whites.forEach((m, i) => { h += `<div class="wk" data-m="${m}" style="left:${i * w}%;width:${w}%"><span class="kl">${m % 12 === 0 ? 'C' + (m / 12 - 1) : ''}</span><b class="kf"></b></div>`; });
+      for (let m = this.lo; m <= this.hi; m++) if (T.isBlack(m)) {
+        const i = whites.indexOf(m - 1); h += `<div class="bk" data-m="${m}" style="left:${(i + 1) * w - w * 0.3}%;width:${w * 0.6}%"><b class="kf"></b></div>`;
+      }
+      this.el.innerHTML = h; this.el.classList.add('piano'); this.el.style.minWidth = Math.max(240, whites.length * 26) + 'px';
+      this.el.onpointerdown = e => {
+        const k = e.target.closest('[data-m]'); if (!k) return;
+        e.preventDefault(); const m = +k.dataset.m; T.audio(); T.playNote(m, 0, 0.6);
+        if (this.opt.onPress) this.opt.onPress(m); else I.noteOn(m, 'touch');
+      };
+      this.applyHints();
+    }
+    key(m) { return this.el.querySelector(`[data-m="${m}"]`); }
+    setHints(map, cls = 'hint') { // map: midi -> label
+      this.hints = new Map(map); this.hintCls = cls; this.applyHints();
+    }
+    applyHints() {
+      $$('.hint,.hint2', this.el).forEach(k => { k.classList.remove('hint', 'hint2'); const f = k.querySelector('.kf'); if (f) f.textContent = ''; });
+      for (const [m, lab] of this.hints) { const k = this.key(m); if (!k) continue; k.classList.add(this.hintCls || 'hint'); const f = k.querySelector('.kf'); if (f) f.textContent = lab == null ? '' : lab; }
+    }
+    flash(m, cls) { const k = this.key(m); if (!k) return; k.classList.remove('ok', 'bad', 'heard'); void k.offsetWidth; k.classList.add(cls); setTimeout(() => k.classList.remove(cls), 450); }
+  }
+  T.Piano = Piano;
+
+  // ================= SCORE =================
+  class Score {
+    constructor(el, piece) { this.el = el; this.piece = piece; this.marks = new Set(); }
+    render() {
+      const w = Math.max(320, this.el.clientWidth - 24);
+      const { abc, ranges } = T.buildAbc(this.piece, { title: false });
+      this.abc = abc; this.ranges = ranges;
+      const L = this.piece.L, dense = L === '1/16' ? 2 : 4;
+      const per = w > 900 ? dense + (dense === 4 ? 0 : 1) : w > 620 ? Math.max(2, dense - 1) : 2;
+      const vo = ABCJS.renderAbc(this.el, abc, { add_classes: true, staffwidth: w - 10, scale: w < 520 ? 0.85 : 1, wrap: { minSpacing: 1.6, maxSpacing: 2.8, preferredMeasuresPerLine: per }, paddingtop: 6, paddingbottom: 6, paddingleft: 4, paddingright: 4, foregroundColor: '#1b1814', clickListener: (el) => this.onClick && this.onClick(el) })[0];
+      this.vo = vo; this.svg = this.el.querySelector('svg');
+      const seq = vo.setUpAudio({});
+      const notes = [];
+      seq.tracks.forEach(tr => tr.forEach(e => {
+        if (e.cmd !== 'note') return;
+        const r = T.handAt(ranges, e.startChar), el = vo.getElementFromChar(e.startChar);
+        const els = el && el.abselem ? el.abselem.elemset : [];
+        let mm = 0; const cls = els[0] && els[0].getAttribute('class'); const mt = cls && cls.match(/abcjs-mm(\d+)/); if (mt) mm = +mt[1];
+        const lt = cls && cls.match(/abcjs-l(\d+)/);
+        const deco = (el && el.decoration || []).find(d => /^[1-5]$/.test(d));
+        notes.push({ midi: e.pitch, start: e.start, dur: e.duration, hand: r.hand, voice: r.voice, els, mm, line: lt ? +lt[1] : 0, finger: deco ? +deco : null, ch: e.startChar });
+      }));
+      notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
+      const steps = [];
+      for (const n of notes) {
+        let s = steps[steps.length - 1];
+        if (!s || Math.abs(s.start - n.start) > 1e-4) { s = { start: n.start, notes: [], mm: n.mm, line: n.line }; steps.push(s); }
+        if (!s.notes.some(x => x.midi === n.midi && x.hand === n.hand)) s.notes.push(n);
+        s.mm = Math.min(s.mm, n.mm);
+      }
+      steps.forEach((s, i) => s.i = i);
+      this.notes = notes; this.steps = steps;
+      this.bars = Math.max(0, ...notes.map(n => n.mm)) + 1;
+      this.secPerWhole = 240 / this.piece.tempo;
+      this.fingerMap();
+      this.boxes = new Map(); this.marks.clear();
+      return this;
+    }
+    // finger numbers: printed ones, else derived from five-finger windows
+    fingerMap() {
+      const white = m => { const pc = m % 12, oct = Math.floor(m / 12); const idx = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc]; return oct * 7 + idx; };
+      for (const hand of ['R', 'L']) {
+        const seq = this.notes.filter(n => n.hand === hand);
+        let base = null;
+        for (let i = 0; i < seq.length; i++) {
+          const n = seq[i];
+          if (n.finger) { base = hand === 'R' ? white(n.midi) - (n.finger - 1) : white(n.midi) - (5 - n.finger); n.fing = n.finger; continue; }
+          if (base == null || white(n.midi) < base || white(n.midi) > base + 4) {
+            // start a window at this note, extend to cover upcoming notes if possible
+            let lo = white(n.midi), hi = lo;
+            for (let j = i; j < seq.length && j < i + 12; j++) { const w = white(seq[j].midi); const nlo = Math.min(lo, w), nhi = Math.max(hi, w); if (nhi - nlo > 4) break; lo = nlo; hi = nhi; if (seq[j].finger) break; }
+            base = lo;
+          }
+          const d = white(n.midi) - base; n.fing = hand === 'R' ? d + 1 : 5 - d;
+          if (n.fing < 1 || n.fing > 5) n.fing = null;
+        }
+      }
+    }
+    stepsFor(hands, fromBar = 0, toBar = 1e9) {
+      return this.steps.map(s => Object.assign({}, s, { act: s.notes.filter(n => hands.includes(n.hand)) }))
+        .filter(s => s.act.length && s.mm >= fromBar && s.mm <= toBar);
+    }
+    mark(notes, cls) { for (const n of notes) for (const e of n.els) { e.classList.add(cls); this.marks.add(e); } }
+    unmark(cls) { for (const e of this.marks) e.classList.remove(cls); }
+    clearMarks() { for (const e of this.marks) e.classList.remove('n-cur', 'n-ok', 'n-bad', 'n-miss', 'n-next'); this.marks.clear(); this.box(-1); }
+    box(mm) {
+      if (!this.svg) return;
+      let r = this.svg.querySelector('rect.mhl');
+      if (mm < 0) { if (r) r.style.display = 'none'; return; }
+      if (!this.boxes.has(mm)) {
+        const els = $$(`.abcjs-mm${mm}`, this.svg).filter(e => e.getBBox);
+        if (!els.length) return;
+        let x0 = 1e9, x1 = -1e9, line = 0;
+        for (const e of els) { const b = e.getBBox(); if (b.width === 0 && b.height === 0) continue; x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x + b.width); const lt = (e.getAttribute('class') || '').match(/abcjs-l(\d+)/); if (lt) line = +lt[1]; }
+        let y0 = 1e9, y1 = -1e9;
+        for (const e of $$(`.abcjs-l${line}`, this.svg)) { if (!e.getBBox || !/abcjs-(note|rest|bar|staff|clef)\b/.test(e.getAttribute('class') || '')) continue; const b = e.getBBox(); if (!b.height) continue; y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y + b.height); }
+        this.boxes.set(mm, { x: x0 - 6, y: y0 - 8, w: x1 - x0 + 12, h: y1 - y0 + 16, line });
+      }
+      const b = this.boxes.get(mm);
+      if (!r) { r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('class', 'mhl'); r.setAttribute('rx', '6'); this.svg.insertBefore(r, this.svg.firstChild); }
+      r.style.display = ''; r.setAttribute('x', b.x); r.setAttribute('y', b.y); r.setAttribute('width', Math.max(10, b.w)); r.setAttribute('height', b.h);
+      // keep the current line in view inside the scroll box
+      const box = this.el.closest('.scorebox');
+      if (box && this.svg.viewBox && this.svg.viewBox.baseVal && this.svg.viewBox.baseVal.height) {
+        const sc = this.svg.getBoundingClientRect().height / this.svg.viewBox.baseVal.height;
+        const top = b.y * sc - 30; if (Math.abs(box.scrollTop - top) > box.clientHeight * 0.45) box.scrollTo({ top, behavior: 'smooth' });
+      } else if (box) {
+        const top = b.y - 30; if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - b.h - 20) box.scrollTo({ top, behavior: 'smooth' });
+      }
+    }
+  }
+  T.Score = Score;
+
+  // ================= PRACTICE ENGINE =================
+  // opts: {mode: 'listen'|'wait'|'play', hands: ['R','L'], from, to, tempoPct, metronome, piano, onStep, onEnd}
+  class Session {
+    constructor(score, o) { this.sc = score; this.o = o; this.res = { correct: 0, wrong: 0, missed: 0, total: 0, bars: {}, deltas: [], perfect: 0, good: 0 }; this.alive = true; }
+    stop(silent) { this.alive = false; I.setRange(36, 100); if (this.off) this.off(); if (this.raf) cancelAnimationFrame(this.raf); T.onSpace = null; I.expect([]); this.sc.box(-1); if (!silent && this.o.onEnd) this.o.onEnd(this.res, this); }
+    barMiss(mm) { this.res.bars[mm] = (this.res.bars[mm] || 0) + 1; }
+    hint(step) {
+      const p = this.o.piano; if (!p) return;
+      if (!step) { p.setHints([]); return; }
+      p.setHints(step.act.map(n => [n.midi, S.settings.labels ? (n.fing || '') : '']));
+    }
+    start() {
+      const o = this.o, sc = this.sc;
+      this.steps = sc.stepsFor(o.hands, o.from, o.to);
+      if (!this.steps.length) { T.toast('Nothing to play for this hand in these bars.'); return this.stop(true); }
+      const lo = Math.min(...this.steps.flatMap(s => s.act.map(n => n.midi))), hi = Math.max(...this.steps.flatMap(s => s.act.map(n => n.midi)));
+      I.setRange(lo - 3, hi + 3);
+      this.res.total = this.steps.reduce((a, s) => a + s.act.length, 0);
+      T.audio();
+      if (o.mode === 'wait') this.startWait(); else this.startTimed();
+    }
+    // ---- wait mode: the cursor waits for the right notes ----
+    startWait() {
+      const sc = this.sc; let i = 0, got = new Set(), prev = new Set();
+      const show = () => {
+        sc.unmark('n-cur'); const s = this.steps[i];
+        if (!s) return this.stop();
+        sc.mark(s.act, 'n-cur'); sc.box(s.mm); this.hint(s);
+        got = new Set(); I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
+        if (this.o.onStep) this.o.onStep(i, this.steps.length);
+      };
+      this.off = I.on(ev => {
+        if (!this.alive) return;
+        const s = this.steps[i]; if (!s) return;
+        const exp = s.act.map(n => n.midi);
+        let m = ev.midi;
+        if (!exp.includes(m) && ev.src === 'mic' && S.settings.lenient) { const alt = exp.find(x => !got.has(x) && (x - m) % 12 === 0); if (alt != null) m = alt; }
+        if (exp.includes(m)) {
+          if (got.has(m)) return;
+          got.add(m); this.res.correct++; if (this.o.piano) this.o.piano.flash(ev.midi, 'ok');
+          if (exp.every(x => got.has(x))) {
+            sc.unmark('n-cur'); sc.mark(s.act, 'n-ok'); prev = new Set(exp); i++;
+            setTimeout(() => this.alive && show(), 40);
+          }
+        } else {
+          // other-hand notes never count as mistakes
+          if (s.notes.some(n => n.midi === ev.midi)) return;
+          const flag = () => {
+            this.res.wrong++; this.barMiss(s.mm);
+            if (this.o.piano) this.o.piano.flash(ev.midi, 'bad');
+            sc.mark(s.act, 'n-bad'); setTimeout(() => sc.unmark('n-bad'), 350);
+            if (this.o.onWrong) this.o.onWrong(ev.midi, s);
+          };
+          if (ev.src !== 'mic') return flag();
+          // microphone: ignore ringing notes, their overtones and side-detections next to real notes
+          const near = [...exp, ...prev, ...s.notes.map(n => n.midi)];
+          if (ev.s < 0.5 || prev.has(ev.midi) || near.some(q => T.HARM.includes(ev.midi - q))) return;
+          const prevSnap = new Set(prev);
+          setTimeout(() => {
+            if (!this.alive) return;
+            const peers = ev.peers ? [...ev.peers] : [];
+            if (peers.some(q => q !== ev.midi && (Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q)))) return;
+            if ([...prevSnap, ...exp].some(q => T.HARM.includes(ev.midi - q))) return;
+            flag();
+          }, 150);
+        }
+      });
+      show();
+    }
+    // ---- listen + play-along (timed) ----
+    startTimed() {
+      const o = this.o, sc = this.sc, c = T.audio();
+      const qpm = sc.piece.tempo * (o.tempoPct || 1), spw = 240 / qpm;
+      const meter = sc.piece.M.split('/').map(Number), beatW = meter[1] === 8 && meter[0] % 3 === 0 && meter[0] > 3 ? 3 / 8 : 1 / meter[1];
+      const beatsPerBar = Math.round((meter[0] / meter[1]) / beatW);
+      const t0Whole = this.steps[0].start;
+      // start on the bar line before the first step
+      const vo = sc.vo, pick = vo.getPickupLength ? vo.getPickupLength() : 0, barW = meter[0] / meter[1];
+      const fromBarStart = o.from > 0 ? t0Whole - (((t0Whole - pick) % barW) + barW) % barW : 0;
+      const T0 = c.currentTime + 0.2 + beatsPerBar * beatW * spw;
+      // count-in
+      for (let b = 0; b < beatsPerBar; b++) T.click(c.currentTime + 0.2 + b * beatW * spw, b === 0);
+      const endWhole = Math.max(...this.steps.map(s => s.start + Math.max(...s.act.map(n => n.dur))));
+      const endT = T0 + (endWhole - fromBarStart) * spw;
+      if (o.metronome) for (let t = fromBarStart, b = 0; t < endWhole - 1e-6; t += beatW, b++) T.click(T0 + (t - fromBarStart) * spw, Math.abs(((t - pick) / barW) - Math.round((t - pick) / barW)) < 1e-6);
+      const exp = [];
+      this.steps.forEach(s => s.at = T0 + (s.start - fromBarStart) * spw);
+      // synth: listen = everything selected; play-along = the other hand as accompaniment
+      const hearHands = o.mode === 'listen' ? o.hands : (S.settings.accompany && I.status() !== 'mic' ? ['R', 'L'].filter(h => !o.hands.includes(h)) : []);
+      if (hearHands.length) for (const n of sc.notes) if (hearHands.includes(n.hand) && n.mm >= o.from && n.mm <= o.to) T.playNote(n.midi, T0 + (n.start - fromBarStart) * spw, n.dur * spw * 0.95, 0.6);
+      if (o.mode === 'play') {
+        this.steps.forEach(s => s.act.forEach(n => exp.push({ n, s, t: s.at, hit: false })));
+        I.expect(this.steps[0].act.map(n => n.midi));
+        const win = Math.max(0.16, 0.35 * beatW * spw);
+        this.off = I.on(ev => {
+          if (!this.alive) return;
+          let best = null, bd = 1e9;
+          for (const e of exp) {
+            if (e.hit) continue;
+            const same = e.n.midi === ev.midi || (ev.src === 'mic' && S.settings.lenient && (e.n.midi - ev.midi) % 12 === 0);
+            const d = Math.abs(ev.t - e.t); if (same && d < win && d < bd) { best = e; bd = d; }
+          }
+          if (best) { best.hit = true; best.d = ev.t - best.t; this.res.deltas.push(best.d); this.res.correct += bd < 0.09 ? 1 : 0.7; if (bd < 0.09) this.res.perfect++; else this.res.good++; sc.mark([best.n], 'n-ok'); if (o.piano) o.piano.flash(ev.midi, 'ok'); }
+          else if (ev.t > T0 - 0.2) {
+            const near = exp.find(e => Math.abs(ev.t - e.t) < win * 1.5 && e.n.midi === ev.midi);
+            if (near) return;
+            if (ev.src === 'mic') {
+              const around = exp.filter(e => Math.abs(ev.t - e.t) < 1.2).map(e => e.n.midi);
+              if (ev.s < 0.5 || around.some(q => Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q))) return;
+            }
+            this.res.wrong++; if (o.piano) o.piano.flash(ev.midi, 'bad');
+            const cur = this.steps.find(s => s.at > ev.t - win) || this.steps[this.steps.length - 1]; this.barMiss(cur.mm);
+          }
+        });
+        this.exp = exp; this.win = win;
+      }
+      let k = -1;
+      const tick = () => {
+        if (!this.alive) return;
+        const now = c.currentTime;
+        while (k + 1 < this.steps.length && this.steps[k + 1].at <= now + 0.02) {
+          k++; const s = this.steps[k];
+          sc.unmark('n-cur'); sc.mark(s.act, 'n-cur'); sc.box(s.mm);
+          const nx = this.steps[k + 1]; this.hint(nx || null);
+          if (o.mode === 'play' && nx) I.expect(nx.act.map(n => n.midi).concat(s.act.map(n => n.midi)));
+          if (o.onStep) o.onStep(k, this.steps.length);
+        }
+        if (k < 0 && this.steps[0]) this.hint(this.steps[0]);
+        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
+        if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
+        this.raf = requestAnimationFrame(tick);
+      };
+      this.raf = requestAnimationFrame(tick);
+    }
+  }
+
+  // Decide whether an unexpected note is a real mistake. ctx: {exp:[midi], prev:Set|[], sounding:[midi], alive:()=>bool}
+  T.judgeWrong = (ev, ctx, flag) => {
+    if (ev.src !== 'mic') return flag();
+    const prev = [...(ctx.prev || [])], near = [...ctx.exp, ...prev, ...(ctx.sounding || [])];
+    if (ev.s < 0.5 || prev.includes(ev.midi) || near.some(q => T.HARM.includes(ev.midi - q))) return;
+    setTimeout(() => {
+      if (ctx.alive && !ctx.alive()) return;
+      const peers = ev.peers ? [...ev.peers] : [];
+      if (peers.some(q => q !== ev.midi && (Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q)))) return;
+      if ([...prev, ...ctx.exp].some(q => T.HARM.includes(ev.midi - q))) return;
+      flag();
+    }, 150);
+  };
+  T.Session = Session;
+  T.scoreOf = res => res.total ? Math.max(0, Math.round(100 * (res.correct - 0.5 * res.wrong) / res.total)) : 0;
+  T.waitAcc = res => (res.correct + res.wrong) ? Math.round(100 * res.correct / (res.correct + res.wrong)) : 0;
+})();

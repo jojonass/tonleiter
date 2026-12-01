@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><body><div id="s"></div>
+<script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script>
+const abc = `X:1
+T:Probe
+M:4/4
+L:1/4
+Q:1/4=90
+K:G
+%%score {1 2}
+V:1 clef=treble
+V:2 clef=bass
+[V:1] !3!B B c d | d c B A- | A G [GBd]2 | ^c/d/ e3/2 z/ (3efg z |]
+[V:2] G,,4 | D,2 D,2 | G,,2 [G,B,]2 | z4 |]
+`;
+const vo = ABCJS.renderAbc("s", abc, {add_classes:true})[0];
+const out = {};
+let seq;
+try { seq = vo.setUpAudio({}); out.tracks = seq.tracks.map(t=>t.filter(e=>e.cmd==='note').map(e=>({p:e.pitch,s:e.start,d:e.duration,sc:e.startChar,ec:e.endChar}))); out.tempo=seq.tempo; out.ntracks=seq.tracks.length; } catch(e){ out.err = String(e); }
+const el = vo.getElementFromChar(out.tracks[0][0].sc);
+out.firstEl = {type: el.el_type, deco: el.decoration, pitches: el.pitches, cls: el.abselem && el.abselem.elemset[0] && el.abselem.elemset[0].getAttribute('class'), midiPitches: el.midiPitches};
+out.lineStaffVoices = vo.lines.map(l => l.staff ? l.staff.map(s=>s.voices.length):null);
+out.meter = vo.getMeterFraction(); out.bpm = vo.getBpm(); out.measureLen = vo.getBarLength && vo.getBarLength();
+out.pickup = vo.getPickupLength && vo.getPickupLength();
+const tc = new ABCJS.TimingCallbacks(vo, {});
+out.timings = tc.noteTimings.slice(0,6).map(e=>({t:e.type,ms:e.milliseconds,mp:e.midiPitches&&e.midiPitches.map(m=>m.pitch),sc:e.startCharArray, mn:e.measureNumber, line: e.line}));
+document.title = 'done';
+window.OUT = out;
+</script></body></html>

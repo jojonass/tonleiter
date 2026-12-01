@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><body><div id="s" style="width:1000px"></div>
+<script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script src="../src/theory.js"></script>
+<script src="../src/curriculum.js"></script>
+<script src="../src/abcbuild.js"></script>
+<script>
+const T = window.Tonleiter, report = [];
+function frac(s){ const [a,b]=s.split('/').map(Number); return a/b; }
+for (const f of T.FLOORS) {
+  const p = f.piece, {abc, ranges} = T.buildAbc(p);
+  const r = { n: f.n, title: p.title, problems: [] };
+  let vo;
+  try { vo = ABCJS.renderAbc('s', abc, {add_classes:true, staffwidth: 900})[0]; } catch(e) { r.problems.push('render error '+e); report.push(r); continue; }
+  if (vo.warnings) r.problems.push(...vo.warnings.map(w=>'WARN '+w.replace(/<[^>]+>/g,'')));
+  const meter = frac(p.M);
+  // bar durations per voice from parse
+  const tune = ABCJS.parseOnly(abc)[0];
+  const perVoice = {};
+  tune.lines.forEach(line => (line.staff||[]).forEach((st, si) => st.voices.forEach((v, vi) => {
+    const key = si + ':' + vi; perVoice[key] = perVoice[key] || [[0]];
+    const bars = perVoice[key];
+    let tripMul = 1, tripLeft = 0;
+    for (const el of v) {
+      if (el.el_type === 'bar') { bars.push([0]); continue; }
+      if (el.el_type !== 'note') continue;
+      let d = el.duration || 0;
+      if (el.startTriplet) { tripMul = el.tripletMultiplier; tripLeft = el.startTriplet; }
+      if (tripLeft > 0) { d *= tripMul; tripLeft--; }
+      bars[bars.length - 1][0] += d;
+    }
+  })));
+  const counts = [];
+  for (const [k, bars] of Object.entries(perVoice)) {
+    const b = bars.map(x => Math.round(x[0] * 960) / 960).filter((x, i, arr) => !(i === arr.length - 1 && x === 0));
+    counts.push(b.length);
+    b.forEach((d, i) => { const first = i === 0, last = i === b.length - 1; if (Math.abs(d - meter) > 1e-3 && !(first || last)) r.problems.push(`voice ${k} bar ${i+1}: ${d} vs ${meter}`); });
+    if (Math.abs(b[0] - meter) > 1e-3 && Math.abs(b[0] + b[b.length-1] - meter) > 1e-3 && Math.abs(b[b.length-1] - meter) > 1e-3) r.problems.push(`voice ${k} pickup ${b[0]} + last ${b[b.length-1]} != meter`);
+  }
+  if (new Set(counts).size > 1) r.problems.push('bar counts differ between voices: ' + counts.join(','));
+  // audio tracks / hands
+  const seq = vo.setUpAudio({});
+  const notes = [];
+  seq.tracks.forEach(t => t.forEach(e => { if (e.cmd === 'note') notes.push({ p: e.pitch, s: e.start, hand: T.handAt(ranges, e.startChar).hand }); }));
+  r.notes = notes.length; r.bars = counts[0];
+  const rh = notes.filter(n=>n.hand==='R').map(n=>n.p), lh = notes.filter(n=>n.hand==='L').map(n=>n.p);
+  r.rh = rh.length ? [Math.min(...rh), Math.max(...rh)] : null; r.lh = lh.length ? [Math.min(...lh), Math.max(...lh)] : null;
+  if (r.rh && (r.rh[0] < 50 || r.rh[1] > 96)) r.problems.push('RH range odd ' + r.rh);
+  if (r.lh && (r.lh[0] < 28 || r.lh[1] > 72)) r.problems.push('LH range odd ' + r.lh);
+  // first notes as names for spot checks
+  r.firstRH = notes.filter(n=>n.hand==='R').slice(0,6).map(n=>T.name(n.p)).join(' ');
+  r.firstLH = notes.filter(n=>n.hand==='L').slice(0,6).map(n=>T.name(n.p)).join(' ');
+  report.push(r);
+}
+window.OUT = report; document.title='done';
+</script></body></html>
