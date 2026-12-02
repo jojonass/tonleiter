@@ -45,6 +45,10 @@ python3 build.py     # → dist/tonleiter.html (single file) and site/ (installa
 node test/detect.test.js   # listening-engine tests on synthetic piano audio
 ```
 
+To publish a change: run `app-src/publish.sh` (builds and copies the site and `Tonleiter-offline.html` to the repo root), commit and push to `main`.
+The **Publish site** workflow copies `main` to the `gh-pages` branch, and GitHub Pages serves it at https://jojonass.github.io/tonleiter/.
+Installed copies pick up the new version the next time they're opened online.
+
 ## Credits
 
 - Sheet music rendering: [abcjs](https://github.com/paulrosen/abcjs) (MIT, see `THIRD_PARTY_abcjs_LICENSE.md`).
