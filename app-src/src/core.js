@@ -8,7 +8,7 @@
 
   // ================= STATE =================
   const KEY = 'tonleiter.v1';
-  const DEF = () => ({ xp: 0, floors: {}, days: {}, drills: {}, custom: [], settings: { input: 'auto', gate: 0.0025, a4: 440, latency: 0.01, lenient: true, vol: 0.8, met: 0.5, accompany: true, labels: true } });
+  const DEF = () => ({ xp: 0, floors: {}, days: {}, drills: {}, custom: [], log: { runs: [], notes: {} }, settings: { input: 'auto', gate: 0.0025, a4: 440, latency: 0.01, lenient: true, vol: 0.8, met: 0.5, accompany: true, labels: true } });
   function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.floors) { const d = DEF(); s.settings = Object.assign(d.settings, s.settings); return Object.assign(d, s); } } catch (e) { } return DEF(); }
   const S = T.S = load();
   T.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -17,6 +17,10 @@
   T.day = () => { const t = T.today(); return S.days[t] || (S.days[t] = { xp: 0, min: 0, runs: 0 }); };
   T.addXP = (n, why) => { S.xp += n; T.day().xp += n; T.save(); T.toast('+' + n + ' XP · ' + why); T.emit('xp'); };
   T.streak = () => { let n = 0, off = 0; if (!S.days[T.today()]) off = -1; while (S.days[T.today(off)]) { n++; off--; } return n; };
+  // practice log for the stats page: runs and per-note first-try hits / misses
+  T.log = () => { const L = S.log || (S.log = { runs: [], notes: {} }); L.runs = L.runs || []; L.notes = L.notes || {}; return L; };
+  T.logRun = rec => { const L = T.log(); L.runs.push(Object.assign({ t: Date.now(), d: T.today() }, rec)); if (L.runs.length > 1500) L.runs.splice(0, L.runs.length - 1500); T.save(); T.emit('run', rec); };
+  T.noteStat = (midi, ok) => { if (!(midi >= 21 && midi <= 108)) return; const a = T.log().notes[midi] || (T.log().notes[midi] = [0, 0]); a[ok ? 0 : 1]++; };
   const bus = new Map();
   T.on = (ev, fn) => { if (!bus.has(ev)) bus.set(ev, new Set()); bus.get(ev).add(fn); return () => bus.get(ev).delete(fn); };
   T.emit = (ev, d) => { (bus.get(ev) || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); };
@@ -291,7 +295,7 @@
         sc.unmark('n-cur'); const s = this.steps[i];
         if (!s) return this.stop();
         sc.mark(s.act, 'n-cur'); sc.box(s.mm); this.hint(s);
-        got = new Set(); I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
+        got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
         if (this.o.onStep) this.o.onStep(i, this.steps.length);
       };
       this.off = I.on(ev => {
@@ -305,13 +309,14 @@
           got.add(m); this.res.correct++; if (this.o.piano) this.o.piano.flash(ev.midi, 'ok');
           if (exp.every(x => got.has(x))) {
             sc.unmark('n-cur'); sc.mark(s.act, 'n-ok'); prev = new Set(exp); i++;
+            s.act.forEach(n => T.noteStat(n.midi, !this.stepBad));
             setTimeout(() => this.alive && show(), 40);
           }
         } else {
           // other-hand notes never count as mistakes
           if (s.notes.some(n => n.midi === ev.midi)) return;
           const flag = () => {
-            this.res.wrong++; this.barMiss(s.mm);
+            this.res.wrong++; this.barMiss(s.mm); this.stepBad = true;
             if (this.o.piano) this.o.piano.flash(ev.midi, 'bad');
             sc.mark(s.act, 'n-bad'); setTimeout(() => sc.unmark('n-bad'), 350);
             if (this.o.onWrong) this.o.onWrong(ev.midi, s);
@@ -365,7 +370,7 @@
             const same = e.n.midi === ev.midi || (ev.src === 'mic' && S.settings.lenient && (e.n.midi - ev.midi) % 12 === 0);
             const d = Math.abs(ev.t - e.t); if (same && d < win && d < bd) { best = e; bd = d; }
           }
-          if (best) { best.hit = true; best.d = ev.t - best.t; this.res.deltas.push(best.d); this.res.correct += bd < 0.09 ? 1 : 0.7; if (bd < 0.09) this.res.perfect++; else this.res.good++; sc.mark([best.n], 'n-ok'); if (o.piano) o.piano.flash(ev.midi, 'ok'); }
+          if (best) { best.hit = true; T.noteStat(best.n.midi, true); best.d = ev.t - best.t; this.res.deltas.push(best.d); this.res.correct += bd < 0.09 ? 1 : 0.7; if (bd < 0.09) this.res.perfect++; else this.res.good++; sc.mark([best.n], 'n-ok'); if (o.piano) o.piano.flash(ev.midi, 'ok'); }
           else if (ev.t > T0 - 0.2) {
             const near = exp.find(e => Math.abs(ev.t - e.t) < win * 1.5 && e.n.midi === ev.midi);
             if (near) return;
@@ -391,7 +396,7 @@
           if (o.onStep) o.onStep(k, this.steps.length);
         }
         if (k < 0 && this.steps[0]) this.hint(this.steps[0]);
-        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
+        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
         if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
         this.raf = requestAnimationFrame(tick);
       };

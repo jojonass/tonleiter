@@ -148,6 +148,8 @@
 
   // ---------- view ----------
   let sel = null;
+  T.climbSummary = () => { const b = Object.values(C().best), m = b.filter(x => x.medal).length, g = b.filter(x => x.medal >= 3).length; return m ? m + ' medal' + (m > 1 ? 's' : '') + (g ? ' · ' + g + ' gold' : '') : null; };
+  T.climbBest = () => C().best;
   T.climbView = el => {
     const c = C(), cat = catalogue();
     if (!sel) sel = c.last || { type: 'penta', key: 'C', qual: 'maj', hands: 'R', oct: 1, mode: 'climb', hints: true };
@@ -311,6 +313,7 @@
       const ui = () => { $('#gscore').textContent = st.score; $('#gcombo').textContent = '×' + st.combo; hearts(st.hearts); };
       const xOf = i => geo.sw * (i + 0.5) + (geo.sw - 3) / 2;
       const hit = (i, quality) => {
+        if (steps[i]) steps[i].notes.forEach(n => T.noteStat(n.midi, !(st.bad && st.bad[i])));
         st.streak++; st.combo = Math.min(5, 1 + Math.floor(st.streak / 4)); st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.score += Math.round((quality === 'good' ? 60 : 100) * st.combo * (sel.hints ? 1 : 1.25));
         sc.unmark('n-cur'); sc.mark(steps[i].notes, 'n-ok');
@@ -319,6 +322,7 @@
         ui();
       };
       const miss = (i, why) => {
+        (st.bad = st.bad || {})[i] = true;
         st.wrong++; st.hearts--; st.streak = 0; st.combo = 1;
         draw(Math.max(-1, i - 1), i, i - 1 >= 0 ? i - 1 : -1); pop(why, 'bad', i);
         const stage = $('.stage'); stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
@@ -354,6 +358,7 @@
         if (ok && sel.daily && !c.daily[T.today()]) { c.daily[T.today()] = true; xp *= 2; dailyNow = true; if (Object.keys(c.daily).length >= 7) award('daily7'); }
         c.last = Object.assign({}, sel, { daily: false }); sel.daily = false;
         T.day().runs++; T.day().min += ((performance.now() - game.started) / 60000); T.save(); T.addXP(xp, dailyNow ? 'daily climb ×2' : 'Scale Climb');
+        T.logRun({ k: tempo ? 'tempo' : 'climb', id: route.id, key: route.key, qual: route.qual, type: route.type, hands: route.hands, medal, ok: !!ok, acc: n ? Math.round(100 * Math.max(0, n - st.wrong) / n) : 0, bpm: tempo ? bpm : 0 });
         if (ok) { const k = cv.width / (svg.viewBox.baseVal.width || 800); for (let j = 0; j < 4; j++) setTimeout(() => burst(geo.W * (0.2 + 0.2 * j) / 1, 40, 30, ['#c4993c', '#e24a3f', '#40c487', '#78a8ff', '#fffdf7']), j * 120); if (I.status() !== 'mic') { const t = T.audio().currentTime + 0.05; [0, 4, 7, 12].forEach((d, j) => T.playNote(steps[0].notes[0].midi + d, t + j * 0.09, 0.3, 0.45)); } }
         const m = document.createElement('div'); m.className = 'modal';
         m.innerHTML = `<div class="mbox card"><small class="eyebrow">${esc(route.title)}</small>

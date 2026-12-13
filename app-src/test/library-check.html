@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><body><div id="s" style="width:1000px"></div>
+<script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script src="../src/abcbuild.js"></script>
+<script src="../src/library-data.js"></script>
+<script src="../src/library.js"></script>
+<script src="library-expected.js"></script>
+<script>
+const T = window.Tonleiter, report = [];
+const frac = s => { const [a, b] = s.split('/').map(Number); return a / b; };
+const NAMES = 'C C# D D# E F F# G G# A A# B'.split(' ');
+const nm = p => NAMES[p % 12] + (Math.floor(p / 12) - 1);
+for (const p of T.LIBRARY) {
+  const r = { id: p.id, w: p.w, title: p.title, problems: [], warn: [] };
+  const { abc, ranges } = T.buildAbc(p);
+  let vo;
+  try { vo = ABCJS.renderAbc('s', abc, { add_classes: true, staffwidth: 900 })[0]; } catch (e) { r.problems.push('render error ' + e); report.push(r); continue; }
+  if (vo.warnings) r.warn.push(...vo.warnings.map(w => w.replace(/<[^>]+>/g, '')));
+  const meter = frac(p.M);
+  const tune = ABCJS.parseOnly(abc)[0];
+  const perVoice = {};
+  tune.lines.forEach(line => (line.staff || []).forEach((st, si) => st.voices.forEach((v, vi) => {
+    const key = si + ':' + vi; perVoice[key] = perVoice[key] || [[0]];
+    const bars = perVoice[key]; let tripMul = 1, tripLeft = 0;
+    for (const el of v) {
+      if (el.el_type === 'bar') { bars.push([0]); continue; }
+      if (el.el_type !== 'note') continue;
+      let d = el.duration || 0;
+      if (el.startTriplet) { tripMul = el.tripletMultiplier; tripLeft = el.tripletR || el.startTriplet; }
+      if (tripLeft > 0) { d *= tripMul; tripLeft--; }
+      bars[bars.length - 1][0] += d;
+    }
+  })));
+  const counts = [];
+  for (const [k, bars] of Object.entries(perVoice)) {
+    const b = bars.map(x => Math.round(x[0] * 960) / 960).filter((x, i, arr) => !(i === arr.length - 1 && x === 0));
+    counts.push(b.length);
+    b.forEach((d, i) => { if (Math.abs(d - meter) > 1e-3 && i > 0 && i < b.length - 1) r.problems.push(`voice ${k} bar ${i + 1}: ${d} vs ${meter}`); });
+  }
+  const seq = vo.setUpAudio({});
+  const notes = [];
+  seq.tracks.forEach(t => t.forEach(e => { if (e.cmd === 'note') notes.push({ p: e.pitch, s: e.start, d: e.duration, hand: T.handAt(ranges, e.startChar).hand }); }));
+  r.notes = notes.length; r.bars = Math.max(...counts);
+  const exp = (window.EXP || {})[p.id];
+  if (exp) {
+    const key = (s, pp, h) => Math.round(s * 960) + ':' + pp + ':' + h;
+    const want = new Map(); exp.forEach(([s, pp, h]) => want.set(key(s, pp, h), 1));
+    const got = new Map(); notes.forEach(n => got.set(key(n.s, n.p, n.hand), 1));
+    const missing = [], extra = [];
+    for (const [k, c] of want) if ((got.get(k) || 0) < c) missing.push(k);
+    for (const [k, c] of got) if ((want.get(k) || 0) < c) extra.push(k);
+    if (missing.length || extra.length) r.problems.push(`vs edition: ${want.size} expected, ${got.size} played; missing ${missing.length} [${missing.slice(0, 6)}] extra ${extra.length} [${extra.slice(0, 6)}]`);
+    r.verified = !missing.length && !extra.length;
+  } else {
+    // simple harmony check for arrangements: RH notes sounding when an LH note starts
+    const lh = notes.filter(n => n.hand === 'L'), rh = notes.filter(n => n.hand === 'R');
+    for (const l of lh) for (const h of rh) if (h.s <= l.s + 1e-6 && h.s + h.d > l.s + 1e-6) { const iv = (h.p - l.p) % 12; if ([1, 6, 11].includes(iv)) r.warn.push(`clash ${nm(h.p)}/${nm(l.p)} at ${l.s.toFixed(3)}`); }
+  }
+  const rhp = notes.filter(n => n.hand === 'R').map(n => n.p), lhp = notes.filter(n => n.hand === 'L').map(n => n.p);
+  r.range = { R: rhp.length ? [nm(Math.min(...rhp)), nm(Math.max(...rhp))] : null, L: lhp.length ? [nm(Math.min(...lhp)), nm(Math.max(...lhp))] : null };
+  r.first = notes.filter(n => n.hand === 'R').slice(0, 8).map(n => nm(n.p)).join(' ');
+  report.push(r);
+}
+window.OUT = report; document.title = 'done';
+</script></body></html>

@@ -167,6 +167,89 @@ pre,.scroll{overflow-x:auto}
 @media (max-width:980px){.towerpage{grid-template-columns:1fr}.side{position:static}.learn,.bdgrid,.sylgrid{grid-template-columns:1fr}}
 @media (max-width:600px){#hdr{gap:8px}.hstats .xp{display:none}.fhead{grid-template-columns:1fr}.fst{text-align:left}.choice{grid-template-columns:1fr}.pbar{position:static}.kpis b{font-size:22px}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--muted)}}
+/* chart & stats colours (validated: categorical light + dark, sequential light→dark) */
+:root{--c-wait:light-dark(#2b63d9,#4f86ea);--c-play:light-dark(#b07d1a,#c2922c);--c-time:light-dark(#00897a,#24a596);--seq0:light-dark(#ece6fa,#2c2442);--seq1:light-dark(#c9b8f0,#4a3a7a);--seq2:light-dark(#a389e3,#6d55b8);--seq3:light-dark(#7c59d0,#9a80e6);--seq4:light-dark(#5531b3,#c9b8ff)}
+/* music rooms in the tower */
+.room{display:flex;align-items:center;gap:10px;margin:2px 0 6px 58px;padding:8px 12px;border-radius:10px;text-decoration:none;color:#e9e2d4;background:rgb(255 255 255/.06);border:1px dashed #5a5248;font-size:14px}
+.room:hover{background:rgb(255 255 255/.1);border-color:var(--brass)}.room .ic{fill:var(--brass);width:18px;height:18px}.room span{flex:1}.room em{font-style:normal;display:flex;align-items:center;gap:6px}.room em small{color:#a59d8f}.room .st{width:14px;height:14px}
+.room.locked{opacity:.45;pointer-events:none}.room.locked .ic{fill:#8c8476}
+/* pieces page */
+.kpis.inline{grid-template-columns:repeat(3,max-content);gap:28px;margin:8px 0 6px}.kpis.inline div{text-align:left}
+.roomsec{margin-top:34px;scroll-margin-top:90px}.roomsec>header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
+.roomsec>header h2{margin:0;font:600 26px var(--disp)}.roomsec>header .muted{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.piecegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card.piece{display:grid;grid-template-rows:auto auto 1fr auto;gap:4px;text-decoration:none;padding:16px;position:relative;transition:transform .15s,border-color .15s}
+.card.piece:hover{transform:translateY(-2px);border-color:var(--ink)}.card.piece b{font:600 19px var(--disp)}.card.piece>small{color:var(--muted);font-size:13px}
+.card.piece.done{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),var(--shadow)}.card.piece.locked{opacity:.5;pointer-events:none}
+.pmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-content:start}.pmeta i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.pst{margin-top:8px}.credits{margin-top:40px;max-width:80ch}
+.sech{font:600 24px var(--disp);margin:30px 0 0}
+/* games hub */
+.gamegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:18px}
+.card.game{text-decoration:none;position:relative;overflow:hidden;min-height:190px;transition:transform .15s}.card.game:hover{transform:translateY(-2px)}
+.card.game h2{font:700 30px var(--disp);margin:2px 0 6px}.card.game p{max-width:44ch;margin:0 0 10px}
+.runner-card{background:linear-gradient(120deg,var(--card) 55%,color-mix(in srgb,var(--brass) 18%,var(--card)))}
+.gart{position:absolute;right:18px;top:24px;width:150px;height:70px;opacity:.85;pointer-events:none;background:repeating-linear-gradient(transparent 0 13px,var(--line) 13px 14px)}
+.gart i{position:absolute;width:15px;height:11px;border-radius:50%;background:var(--ink);transform:rotate(-20deg);animation:gartmove 3.4s linear infinite}
+.gart i:nth-child(1){top:20px;animation-delay:0s}.gart i:nth-child(2){top:40px;animation-delay:-1.1s}.gart i:nth-child(3){top:7px;animation-delay:-2.2s}
+.gart b{position:absolute;left:8px;top:-6px;bottom:-6px;width:4px;border-radius:3px;background:var(--brass);box-shadow:0 0 14px var(--brass)}
+@keyframes gartmove{from{left:140px;opacity:0}12%{opacity:1}to{left:16px;opacity:.2}}
+/* staff runner */
+.rlevels{display:grid;gap:10px;margin-top:18px}
+.card.rlevel{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;text-decoration:none;padding:12px 16px}
+.card.rlevel:hover{border-color:var(--ink)}.card.rlevel.locked{opacity:.5;pointer-events:none}.card.rlevel.done .rnum{background:var(--brass);color:#1b1814}
+.rnum{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:800 20px var(--disp)}
+.rmain b{display:block;font-size:16.5px}.rmain small{color:var(--muted);font-size:13.5px}
+.rbest{display:flex;flex-direction:column;align-items:end;gap:2px}.rbest small{color:var(--muted);font-size:12.5px}
+.rlevel.weak .rnum{background:var(--felt);color:#fff}.rset{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}.rset small{flex:1;min-width:260px}
+.runnerpage.play{max-width:1100px}
+.rhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:end}.rhead h1{margin:0;font-size:clamp(22px,2.6vw,30px)}
+.rhud{display:flex;align-items:center;gap:16px}.rscore{text-align:right}.rscore b{display:block;font:800 30px var(--body);line-height:1}.rscore small{color:var(--muted);font-size:12px}
+.rcombo{font:800 20px var(--body);padding:6px 12px;border-radius:12px;background:var(--line);min-width:52px;text-align:center;transition:transform .15s}.rcombo.hot{background:var(--brass);color:#1b1814;transform:scale(1.08)}
+.hearts{display:flex;gap:4px}.hearts svg{width:24px;height:24px;fill:var(--line)}.hearts i.on svg{fill:var(--felt)}
+.rprog{height:6px;border-radius:9px;background:var(--line);margin:12px 0;overflow:hidden}.rprog i{display:block;height:100%;width:0;background:var(--brass);transition:width .3s}
+.rstage{position:relative;background:var(--paper);border-radius:16px;border:1px solid var(--line);box-shadow:inset 0 2px 10px rgb(0 0 0/.06);padding:6px 4px;overflow:hidden}
+.rstage svg{display:block;width:100%;height:auto;max-height:52vh}
+.rstage .sline{stroke:#1b1814;stroke-width:.75}.rstage .ledger{stroke:#1b1814;stroke-width:.9}.rstage .head{fill:#1b1814}.rstage .stem{stroke:#1b1814;stroke-width:.9}
+.rstage .acc{fill:#1b1814;font-family:'Segoe UI Symbol','Apple Symbols','DejaVu Sans',serif;text-anchor:middle}
+.rstage .gate{fill:var(--brass)}.rstage .gateglow{fill:url(#none);fill:var(--brass);opacity:.12}
+.rnote.hit .head,.rnote.hit .stem,.rnote.hit .acc{fill:var(--ok);stroke:var(--ok)}.rnote.hit{animation:rup .55s ease-out forwards}
+.rnote.miss .head,.rnote.miss .stem,.rnote.miss .ledger,.rnote.miss .acc{fill:#d2461f;stroke:#d2461f}.rnote.miss{animation:rfade 1.1s ease-in forwards}
+.rnote .name{fill:#d2461f;font:700 9px var(--body);text-anchor:middle}
+.rnote.shake .head{animation:rshake .3s}
+@keyframes rup{to{opacity:0;transform:translate(var(--tx,0),-14px)}}@keyframes rfade{0%,60%{opacity:1}to{opacity:0}}@keyframes rshake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.burst circle{fill:var(--brass);animation:rburst .6s ease-out forwards}.burst .pts{fill:#1d7a4b;font:800 8px var(--body);text-anchor:middle;animation:rpts .65s ease-out forwards}
+@keyframes rburst{to{transform:translate(var(--dx),var(--dy));opacity:0}}@keyframes rpts{to{transform:translateY(-10px);opacity:0}}
+.rcall{position:absolute;left:50%;top:12px;transform:translate(-50%,-6px);font:800 22px var(--body);color:#1b1814;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-shadow:0 1px 0 #fff}
+.rcall.show{opacity:1;transform:translate(-50%,0)}.rcall.good{color:#1d7a4b}.rcall.bad{color:#b3261e}.rcall.warn{color:#8a5a00}.rcall.count{font-size:44px;top:30%}
+.rfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+.runres p{margin:8px 0}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}.tile span{display:block;color:var(--muted);font-size:13.5px}.tile b{display:block;font:700 28px var(--body);margin:2px 0}.tile small{color:var(--muted)}
+.chartcard{margin-top:16px}.chartcard>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.chartcard h2{margin:0;font:600 22px var(--disp)}
+.chart{display:block;width:100%;height:auto;overflow:visible}.chart .grid{stroke:var(--line);stroke-width:1}.chart .tick{fill:var(--muted);font:12px var(--body);font-variant-numeric:tabular-nums}
+.chart .bar.time{fill:var(--c-time)}.chart text,.chart .grid,.chart .ref,.chart .bar,.chart .line,.chart .dot,.chart .cross{pointer-events:none}.chart .hit{fill:transparent;cursor:crosshair}.chart .hit:focus{outline:none;fill:color-mix(in srgb,var(--ink) 6%,transparent)}
+.chart .ref{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}.chart .reflab,.chart .endlab{fill:var(--muted);font:600 12px var(--body);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}.chart .endlab{fill:var(--ink)}
+.chart .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chart .line.wait{stroke:var(--c-wait)}.chart .line.play{stroke:var(--c-play)}
+.chart .dot{stroke:var(--card);stroke-width:2}.chart .dot.wait{fill:var(--c-wait)}.chart .dot.play{fill:var(--c-play)}.chart .cross{stroke:var(--muted);stroke-width:1}
+.chart.keys .kcell{fill:var(--key);stroke:var(--line);stroke-width:1}.chart.keys .kcell.blk{fill:#3a3530;stroke:var(--card)}.chart.keys .kcell.few{fill:var(--line)}
+.chart.keys .kcell.seq0{fill:var(--seq0)}.chart.keys .kcell.seq1{fill:var(--seq1)}.chart.keys .kcell.seq2{fill:var(--seq2)}.chart.keys .kcell.seq3{fill:var(--seq3)}.chart.keys .kcell.seq4{fill:var(--seq4)}
+.chart.keys .kcell[tabindex="0"]{cursor:help}.chart.keys .kcell:focus{outline:none;stroke:var(--ink);stroke-width:2}
+.legend2{display:flex;gap:14px;font-size:13.5px;color:var(--muted)}.legend2 span{display:inline-flex;align-items:center;gap:6px}
+.lk{display:inline-block;width:16px;height:2px;border-radius:2px;vertical-align:middle;margin-right:6px}.lk.wait{background:var(--c-wait)}.lk.play{background:var(--c-play)}
+.seqleg{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted)}.seqleg i{width:16px;height:12px;border-radius:3px;display:inline-block}.seqleg i.few{background:var(--line);margin-left:10px}
+.seqleg i.seq0{background:var(--seq0)}.seqleg i.seq1{background:var(--seq1)}.seqleg i.seq2{background:var(--seq2)}.seqleg i.seq3{background:var(--seq3)}.seqleg i.seq4{background:var(--seq4)}
+.ttip{position:absolute;z-index:60;display:none;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow);font-size:13px;max-width:280px}
+.ttip b{display:block;font-size:16px}.ttip span{display:block;color:var(--muted)}.ttip span:first-of-type{color:var(--ink)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+.dtable{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.dtable th,.dtable td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.dtable th{color:var(--muted);font-weight:600;font-size:13px}.dtable td{font-variant-numeric:tabular-nums}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}.statgrid h2,.statspage>section>h2{font:600 22px var(--disp);margin:0 0 6px}.statspage>section{margin-top:16px}
+.meters{display:grid;gap:10px;margin-top:8px}.meterrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px 80px;gap:10px;align-items:center;font-size:14px}
+.meterrow b{margin-right:4px}.meter{height:8px;border-radius:9px;background:color-mix(in srgb,var(--brass) 22%,var(--line));overflow:hidden}.meter i{display:block;height:100%;background:var(--brass);border-radius:9px}.mv{font-variant-numeric:tabular-nums;text-align:right}
+.weak{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14.5px}.weak b{padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.empty{color:var(--muted);padding:18px 0}.md{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--line)}.md.m1{background:#b07a4a}.md.m2{background:#aab2bb}.md.m3{background:var(--brass)}
+@media (max-width:600px){.rhead{grid-template-columns:1fr}.rhud{justify-content:space-between}.meterrow{grid-template-columns:1fr 1fr 40px;}.meterrow .mv.muted{display:none}.card.rlevel{grid-template-columns:40px minmax(0,1fr)}.rbest{grid-column:2;align-items:start;flex-direction:row}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -1020,6 +1103,580 @@ pre,.scroll{overflow-x:auto}
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* library-data.js */
+/* Tonleiter repertoire, part 2: pieces converted from Mutopia Project engravings (https://www.mutopiaproject.org).
+   The compositions are public domain. Each piece names its edition, typesetter and licence in "src".
+   Note data converted from CC BY-SA editions is shared under the same licence (CC BY-SA 4.0), with credit to the typesetters.
+   Generated by app-src/tools/mutopia/build_library.py — do not edit by hand. */
+(function (G) { const T = G.Tonleiter = G.Tonleiter || {}; T.LIBDATA = [
+{
+"id": "lib-anh115",
+"w": 4,
+"title": "Minuet in G minor",
+"by": "attr. C. Petzold (1725), BWV Anh. 115",
+"tempo": 104,
+"tips": [
+"The partner of the Minuet in G (Floor 23): same dance, now in G minor — B♭ and E♭ in the key signature.",
+"F♯ is the raised 7th (harmonic minor). Find every F♯ before you play.",
+"Keep the left hand legato and quiet; the right hand sings."
+],
+"src": "Mutopia Project edition typeset by Allen Garvin (CC0-1.0)",
+"M": "3/4",
+"L": "1/16",
+"K": "Gm",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "b4 a4 g4 | a4 d4 d4 | g4 G2 A2 B2 c2 | d12 | e4 f2 e2 d2 c2 | d4 e2 d2 c2 B2 | c4 d2 c2 B2 c2 | A12 | b4 a4 g4 | a4 d4 d4 | g4 G2 A2 B2 c2 | d12 | f4 g2 f2 e2 d2 | e4 f2 e2 d2 c2 | d4 g4 c4 | [DFB]12 | d4 B2 c2 d2 =e2 | f4 g4 a4 | b4 g2 a2 b2 g2 | a4 g2 a2 f4 | F2 G2 A2 B2 c2 d2 | e4 d4 c4 | f4 B4 A4 | B12 | G4 d2 c2 d4 | G4 e2 d2 e4 | G2 d2 ^F2 c2 G2 B2 | A8 z4 | D2 =E2 ^F2 G2 A2 B2 | c4 B4 A4 | B2 c d G4 ^F4 | [B,DG]12 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "G,12 | F,12 | E,12 | D,4 D2 C2 B,2 A,2 | [G,B,]8 A,4 | B,8 G,4 | A,4 ^F,4 G,4 | D,4 D2 C2 B,2 A,2 | G,12 | F,12 | E,12 | D,4 D2 C2 =B,2 A,2 | [=B,D]8 G,4 | C4 A,4 F,4 | B,4 E,4 [F,A,]4 | B,4 B,,8 | B,12 | A,4 G,4 F,4 | G,4 =E,4 C,4 | F,8 z4 | A,4 G,4 F,4 | G,4 F,4 E,4 | D,4 E,4 F,4 | B,,4 D4 C4 | [=B,D]12 | C12 | B,4 A,4 G,4 | D4 A,2 G,2 ^F,2 =E,2 | D,8 z4 | E,4 D,4 C,4 | B,,4 C,4 D,4 | G,4 G,,8 |]"
+}
+]
+},
+{
+"id": "lib-anh126",
+"w": 5,
+"title": "Musette in D",
+"by": "Anon., Anna Magdalena Bach Notebook (1725), BWV Anh. 126",
+"tempo": 84,
+"tips": [
+"A musette copies the sound of bagpipes: the left hand jumps between low and high D in octaves.",
+"Practise the left-hand octave jumps alone first: look ahead, move early."
+],
+"src": "Mutopia Project edition typeset by Allen Garvin (CC0-1.0)",
+"M": "2/4",
+"L": "1/16",
+"K": "D",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "a4 g f e d | a4 g f e d | F G A2 G2 F2 | E2 A2 F2 D2 | a4 g f e d | a4 g f e d | F G A2 G2 F2 | E2 A2 D4 | c d e2 c d e2 | a2 e2 e4 | a2 e2 a2 e2 | d c B A B2 E2 | e2 ^d2 E2 =d2 | d2 c2 a2 ^g2 | e2 ^d2 E2 =d2 | d2 c2 a2 ^g2 | e ^d c d e d c d | e2 ^G2 A2 d2 | c d e2 A2 D2 | C D E2 A,4 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "D,,2 D,2 D,,2 D,2 | D,,2 D,2 D,,2 D,2 | F, G, A,2 G,2 F,2 | E,2 A,2 F,2 D,2 | D,,2 D,2 D,,2 D,2 | D,,2 D,2 D,,2 D,2 | F, G, A,2 G,2 F,2 | E,2 A,2 D,4 | A,,2 A,2 A,,2 A,2 | A,,2 A,2 A,,2 A,2 | A,,2 A,2 A,,2 A,2 | A,,2 A,2 E,,2 E,2 | E,,2 E,2 E,,2 E,2 | E,,2 E,2 E,,2 E,2 | E,,2 E,2 E,,2 E,2 | E,,2 E,2 E,,2 E,2 | E,,2 E,2 E,,2 E,2 | E,,2 D,2 C,2 D,2 | E,4 A,,2 D,2 | C, D, E,2 A,,4 |]"
+}
+]
+},
+{
+"id": "lib-mel",
+"w": 5,
+"title": "Melody",
+"by": "R. Schumann (1848), Album for the Young Op. 68 No. 1",
+"tempo": 84,
+"tips": [
+"Both hands read the treble clef here — check the left-hand clef before you start.",
+"The melody is on top; the steady left-hand eighths stay soft (p)."
+],
+"src": "Mutopia Project edition typeset by Philippe Hézaine (CC-BY-SA-4.0)",
+"M": "4/4",
+"L": "1/8",
+"K": "C",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p!e2 d2 c2 B2 | A c B d c2 G2 | g2 f2 e2 c2 | B2 [^FA]2 G2 z2 | d2 c2 B2 z2 | f2 e2 d2 z2 | a2 g2 f2 e2 | d f e g f3 d | [ce]2 d2 c2 B2 | A c B d c2 G2 | a2 g2 [Bf]2 [ce]2 | d f B d c2 z2 | d2 c2 B2 z2 | f2 e2 d2 z2 | a2 g2 f2 e2 | d f e g f3 d | [ce]2 d2 c2 B2 | A c B d c2 G2 | a2 g2 [Bf]2 [ce]2 | d f B d c2 z2 |]",
+"stem": "up"
+},
+{
+"h": "R",
+"clef": "treble",
+"m": "x8 | x8 | x8 | x8 | x8 | x8 | x8 | x4 A c B x | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x4 A c B x | x8 | x8 | x8 | x8 |]",
+"staffWith": 1,
+"stem": "down"
+},
+{
+"h": "L",
+"clef": "treble",
+"m": "C G F G E G C E | F D G F E F E D | E G D G C G E G | D G C D B, D G,2 | F G E G D G ^F G | D G C G B, G ^F G | F G E G D G C G | B, G C ^C D2 G2 | C G F G E G C E | F D G F E F E C | F c E c D G C G | F A G F E G C E | F G E G D G ^F G | D G C G B, G ^F G | F G E G D G C G | B, G C ^C D2 G2 | C G F G E G C E | F D G F E F E C | F c E c D G C G | F A G F E G C2 |]"
+}
+]
+},
+{
+"id": "lib-march",
+"w": 5,
+"title": "Soldiers' March",
+"by": "R. Schumann (1848), Album for the Young Op. 68 No. 2",
+"tempo": 100,
+"tips": [
+"Dotted rhythm (dotted eighth + sixteenth): make the short note really short and crisp.",
+"Rests are part of the march — lift both hands cleanly."
+],
+"src": "Mutopia Project edition typeset by Philippe Hézaine (CC-BY-SA-4.0)",
+"M": "2/4",
+"L": "1/16",
+"K": "G",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!f![GB]3 [Gc] [Gd]2 z2 | [Ge]2 z2 [Gd]2 z2 | [Fc]2 z2 [GB]2 z2 | [FA]2 z2 G2 z2 | !f![GB]3 [Gc] [Gd]2 z2 | [Ge]2 z2 [Gd]2 z2 | [eg]2 z2 [df]2 z2 | [^ce]2 z2 d2 z2 | !f![GB]3 [Gc] [Gd]2 z2 | [Ge]2 z2 [Gd]2 z2 | [Fc]2 z2 [GB]2 z2 | [FA]2 z2 G2 z2 | !f![GB]3 [Gc] [Gd]2 z2 | [Ge]2 z2 [Gd]2 z2 | [eg]2 z2 [df]2 z2 | [^ce]2 z2 d2 z2 | !f!D3 E F4 | E4 D4 | [Fe]2 z2 [Gd]2 z2 | [Ac]2 z2 [GB]2 z2 | !f![DFA]3 E F4 | E4 D4 | [Ac]2 z2 [GB]2 z2 | [FA]2 z2 [GB]2 z2 | !f![GB]3 [Gc] [Gd]2 z2 | [Ge]2 z2 [Gd]2 z2 | [Fc]2 z2 [GB]2 z2 | [FA]2 z2 G2 z2 | C3 D E4 | D4 C4 | D4 !f![Adf]2 z2 | !f![Bdg]2 z6 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "G,3 A, B,2 z2 | C2 z2 B,2 z2 | A,2 z2 G,2 z2 | [D,C]2 z2 [G,B,]2 z2 | G,3 A, B,2 z2 | C2 z2 B,2 z2 | ^C2 z2 D2 z2 | [A,G]2 z2 [DF]2 z2 | G,3 A, B,2 z2 | C2 z2 B,2 z2 | A,2 z2 G,2 z2 | [D,C]2 z2 [G,B,]2 z2 | G,3 A, B,2 z2 | C2 z2 B,2 z2 | ^C2 z2 D2 z2 | [A,G]2 z2 [DF]2 z2 | D,3 E, F,4 | E,4 D,4 | C2 z2 B,2 z2 | [F,D]2 z2 [G,D]2 z2 | D,3 E, F,4 | E,4 D,4 | [F,D]2 z2 [G,D]2 z2 | [D,D]2 z2 [G,D]2 z2 | G,3 A, B,2 z2 | C2 z2 B,2 z2 | A,2 z2 G,2 z2 | [D,C]2 z2 [G,B,]2 z2 | C,3 D, E,4 | D,4 C,4 | D,4 D2 z2 | G,2 z6 |]"
+}
+]
+},
+{
+"id": "lib-burg01",
+"w": 5,
+"title": "Frankness (La candeur)",
+"by": "J. F. Burgmüller (1851), 25 Études Op. 100 No. 1",
+"tempo": 96,
+"tips": [
+"Even eighth notes in the right hand over held left-hand chords: keep every note the same volume.",
+"This version skips the repeat (first ending left out)."
+],
+"src": "Mutopia Project edition typeset by Bas Wassink (CC0-1.0)",
+"M": "4/4",
+"L": "1/8",
+"K": "C",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p!g e d c g e d c | c' a g f c' a g f | g e d c B c e f | g e d c B c d e | g f e d g f e d | f e d c f e d c | B A c B d c B A | G B c d G2 z2 | !p!f d c B f d c B | [ce]8 | f d c B f d c B | [ce]8 | g4 ^f4 | !sfz!a g c d f e G A | !p!c B G A c B e d | c B c d e f g c | f d c B f d c B | c B c d e f g c | f d c B f d c B | c2 z6 | [Gce]4 z4 | !pp![Ec]8 |]",
+"stem": "up"
+},
+{
+"h": "R",
+"clef": "treble",
+"m": "x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x _e d c x e d c | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 |]",
+"staffWith": 1,
+"stem": "down"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "[C,E,G,]8 | [C,F,A,]8 | [C,E,G,]8 | [C,E,G,]8 | [B,,F,G,]8 | [C,E,G,]8 | [D,^F,C]8 | [G,B,]6 z2 | G, B, C D G, B, C D | G, A, B, C D C E C | G, B, C D G, B, C D | G, A, B, C D C E C | A,4 [A,C]4 | [G,CE]8 | [G,F]4 [G,F]4 | [CE]4 z4 | [CF_A]4 [CFA]4 | [CEG]8 | [CF_A]4 [CFA]4 | [CEG]2 z2 C, E, F, G, | C,4 C, E, F, G, | [C,G,]8 |]"
+}
+]
+},
+{
+"id": "lib-oldfr",
+"w": 5,
+"title": "Old French Song",
+"by": "P. I. Tchaikovsky (1878), Album for the Young Op. 39 No. 16",
+"tempo": 66,
+"tips": [
+"A sad, singing tune in G minor: connect the melody notes and let the left hand stay under it.",
+"Starts with a pickup: count \"and\" before beat 1."
+],
+"src": "Mutopia Project edition typeset by David McNamara (CC0-1.0)",
+"M": "2/4",
+"L": "1/16",
+"K": "Gm",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p!D2 | G2 A2 B2 c2 | d6 d2 | c2 d2 e2 c2 | d6 d2 | c2 d2 e2 c2 | d2 e d c2 B2 | A6- A G | G6 !pp!D2 | G2 A2 B2 c2 | d6 d2 | c2 d2 e2 c2 | d6 d2 | c2 d2 e2 c2 | d2 e d c2 B2 | A6- A G | G8 | !p!G4 G2 A2 | B6 B2 | c4 c4 | A6 A2 | d6 d2 | !mf!e2 f e d2 c2 | B4 A2 G2 | [^FA]6 !p!D2 | G2 A2 B2 c2 | d6 d2 | c2 d2 e2 c2 | d6 d2 | c2 d2 e2 c2 | d2 e d c2 B2 | A6- A G | [B,G]8 |]",
+"stem": "up"
+},
+{
+"h": "R",
+"clef": "treble",
+"m": "x2 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | E4 D4 | x8 |]",
+"staffWith": 1,
+"stem": "down"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "z2 | B,2 C2 D2 C2 | B,8 | E4 C4 | [G,B,]4 G,4 | E4 C4 | [G,B,]4 G,4 | C8 | [G,B,]4 x4 | B,2 C2 D2 C2 | B,8 | E4 C4 | [G,B,]4 G,4 | E4 C4 | [G,B,]4 G,4 | C8 | [G,B,]8 | C,2 G,2 C2 E2 | G,,2 G,2 C2 E2 | C,2 G,2 C2 E2 | D,2 A,2 C2 ^F2 | [G,B,]2 D2 G2 z2 | [CEG]8 | [DG]4 z4 | D4 D,4 | B,2 C2 D2 C2 | B,8 | E4 C4 | [G,B,]4 G,4 | E4 C4 | [G,B,]4 G,4 | [C,G,]4 [D,^F,]4 | [G,,D,]8 |]",
+"stem": "up"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "x2 | G,8 | G,4 G,4 | G,8 | x8 | G,8 | x8 | ^F,4 D,4 | x4 G,,4 | G,8 | G,4 G,4 | G,8 | x8 | G,8 | x8 | ^F,4 D,4 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | G,8 | G,4 G,4 | G,8 | x8 | G,8 | x8 | x8 | x8 |]",
+"staffWith": 1,
+"stem": "down"
+}
+]
+},
+{
+"id": "lib-rider",
+"w": 6,
+"title": "The Wild Rider",
+"by": "R. Schumann (1848), Album for the Young Op. 68 No. 8",
+"tempo": 120,
+"tips": [
+"6/8, felt in two big beats (1 . . 2 . .). Accents (sf) on the first note of many bars.",
+"In the middle section the melody moves to the left hand — let it come through."
+],
+"src": "Mutopia Project edition typeset by Philippe Hézaine (CC-BY-SA-4.0)",
+"M": "6/8",
+"L": "1/8",
+"K": "Am",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!mf!E | A E A c A c | !sfz!e c f e c A | !sfz!B ^G c B G E | A E c B z E | A E A c A c | !sfz!e c f e c A | !sfz!B ^G c B G E | A E ^G A z2 | [CFA] z2 [CFA] z2 | !sfz![FA]2 [FA] [FA] z2 | !sfz![EGc]2 [EGc] [EGc] z2 | [FAc] A F [EG] z2 | [CFA] z2 [CFA] z2 | !sfz![FA]2 [FA] [FA] z2 | [EGc]2 [EGc] [EGc] z2 | [CFA] z [CG] F z !mf!E | A E A c A c | !sfz!e c f e c A | !sfz!B ^G c B G E | A E c B z E | A E A c A c | !sfz!e c f e c A | !sfz!B ^G c B G E | A E ^G A z2 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "z | [A,C] z2 [A,CE] z2 | [A,CE]2 [A,DF] [A,CE] z2 | [E,^G,B,]2 [E,A,C] [E,G,B,] z2 | [A,C] z [A,C] [E,^G,B,] z2 | [A,C] z2 [A,CE] z2 | [A,CE]2 [A,DF] [A,CE] z2 | [E,^G,B,]2 [E,A,C] [E,G,B,] z2 | [A,C] z [E,B,] [A,C] z C, | F, C, F, A, F, A, | C A, D C A, F, | G, E, A, G, E, C, | F, C, A, [C,G,] z C, | F, C, F, A, F, A, | C A, D C A, F, | G, E, A, G, E, C, | F, C, E, F, z2 | [A,C] z2 [A,CE] z2 | [A,CE]2 [A,DF] [A,CE] z2 | [E,^G,B,]2 [E,A,C] [E,G,B,] z2 | [A,C] z [A,C] [E,^G,B,] z2 | [A,C] z2 [A,CE] z2 | [A,CE]2 [A,DF] [A,CE] z2 | [E,^G,B,]2 [E,A,C] [E,G,B,] z2 | [A,C] z [E,B,] [A,C] z2 |]"
+}
+],
+"Q": "3/8=80"
+},
+{
+"id": "lib-farmer",
+"w": 6,
+"title": "The Happy Farmer",
+"by": "R. Schumann (1848), Album for the Young Op. 68 No. 10",
+"tempo": 100,
+"tips": [
+"The tune is in the LEFT hand (with the stems), the right hand answers with off-beat chords.",
+"Play the left-hand melody alone until it sings, then add the right hand very lightly."
+],
+"src": "Mutopia Project edition typeset by Philippe Hézaine (CC-BY-SA-4.0)",
+"M": "4/4",
+"L": "1/8",
+"K": "F",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "z | z [CFA] [CFA] z2 [FAc] [FAc] z | z [FBd] [Bd] z2 [FAc] [FAc] z | z [B,CE] [B,CE]2 z [CFA] [CFA]2 | z [CG] z [FG=B] z [EGc] [EGc]2 | z [CFA] [CFA] z2 [FAc] [FAc] z | z [FBd] [Bd] z2 [FAc] [FAc] z | z [EBc] [EBc]2 z [CFA] [CFA]2 | z [CG] z [FG=B] z [EGc] [EGc] C | B3 A G3 C | B [CA] [CG] [=B,F] G3 !f!C | F3 A c3 F | B [FBd] f [FBd] c3 z | z [EBc] [EBc]2 z [CFA] [CFA] [CFA] | z [DG] z [B,C] z [A,CF] [A,CF] C | B3 A G3 C | B [CA] [CG] [=B,F] G3 !f!C | F3 A c3 F | B [FBd] f [FBd] c3 z | z [EBc] [EBc]2 z [CFA] [CFA] [CFA] | z [DG] z [B,C] z [A,CF] [A,CF] z |]",
+"stem": "up"
+},
+{
+"h": "R",
+"clef": "treble",
+"m": "x | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x8 | x [CE] [CE] x2 [B,C] [B,C] x | x4 x C C x | x [A,C] [A,C] x2 [FA] [FA] x | x4 x [FA] [FA] x | x8 | x8 | x [CE] [CE] x2 [B,C] [B,C] x | x4 x C C x | x [A,C] [A,C] x2 [FA] [FA] x | x4 x [FA] [FA] x | x8 | x8 |]",
+"staffWith": 1,
+"stem": "down"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "C, | F,3 A, C3 F, | B, D F D C3 A, | B, G, C, B, A, F, C, A, | E,2 D,2 C,2 z C, | F,3 A, C3 F, | B, D F D C3 A, | B, G, C, B, A, F, C, A, | E,2 D,2 C,2 z C, | G,3 F, E,3 C, | G, F, E, D, E,3 C, | F,3 A, C3 F, | B, D F D C3 A, | B, G, C, B, A, F, C, A, | [B,,G,]2 [C,E,]2 F,2 z C, | G,3 F, E,3 C, | G, F, E, D, E,3 C, | F,3 A, C3 F, | B, D F D C3 A, | B, G, C, B, A, F, C, A, | [B,,G,]2 [C,E,]2 F,2 z2 |]"
+}
+]
+},
+{
+"id": "lib-burg02",
+"w": 6,
+"title": "Arabesque",
+"by": "J. F. Burgmüller (1851), 25 Études Op. 100 No. 2",
+"tempo": 92,
+"tips": [
+"Fast five-note groups (sixteenths) — the left hand starts them, then the right hand takes over.",
+"Practise each group as a block \"shape\" first, then play it as a quick run. First endings left out."
+],
+"src": "Mutopia Project edition typeset by Bas Wassink (CC0-1.0)",
+"M": "2/4",
+"L": "1/16",
+"K": "Am",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "z8 | z8 | A B c B A2 z2 | A B c d e2 z2 | d e f g a2 z2 | a b c' d' e'2 z2 | z2 e2 e2 f2 | d2 z2 d4 | d2 g2 !sfz!d2 e2 | c4 c'2 z2 | !f!e6 B2 | c6 A2 | e6 B2 | c6 A2 | a6 e2 | f6 e2 | d2 c2 B2 A2 | ^G4 e4 | !p!A B c B A2 z2 | A B c d e2 z2 | d e f g a2 z2 | a b c' d' e'2 z2 | z2 B2 B2 c2 | A4 e4 | e2 B2 B2 c2 | A B c B A2 z2 | d e f g a2 z2 | a b c' b a2 z2 | d' e' f' g' a'2 z2 | !f!E D C B, A,2 z2 | !sfz![ca]8 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "[A,CE]4 [A,CE]4 | [A,CE]4 [A,CE]4 | [A,CE]4 [A,CE]4 | [A,CE]4 [A,CE]4 | [A,DF]4 [A,DF]4 | [A,CE]4 [A,CE]4 | [G,CE]4 [G,CE]4 | [G,B,F]4 [G,B,F]4 | [G,B,F]4 [G,B,F]4 | [CE]6 z2 | ^G, A, B, A, G,2 z2 | A, B, C D E2 z2 | ^G, A, B, A, G,2 z2 | A, B, C D E2 z2 | ^C D E D C2 z2 | D E F G A2 G2 | F2 E2 D2 ^D2 | E2 D2 C2 B,2 | [A,CE]4 [A,CE]4 | [A,CE]4 [A,CE]4 | [A,DF]4 [A,DF]4 | [A,CE]4 [A,CE]4 | [A,DE]4 [A,DE]4 | [A,CE]4 [A,CE]4 | [A,DE]4 [A,DE]4 | [A,CE]4 [A,CE]4 | [A,DF]4 [A,DF]4 | [A,CE]4 [A,CE]4 | [A,DF]4 [A,DF]4 | E, D, C, B,, A,,2 z2 | [A,E]8 |]"
+}
+]
+},
+{
+"id": "lib-burg05",
+"w": 6,
+"title": "Innocence",
+"by": "J. F. Burgmüller (1851), 25 Études Op. 100 No. 5",
+"tempo": 96,
+"tips": [
+"Graceful sixteenth-note turns in 3/4: lean on beat 1, keep beats 2 and 3 light.",
+"First ending left out — the piece plays straight through."
+],
+"src": "Mutopia Project edition typeset by Bas Wassink (CC0-1.0)",
+"M": "3/4",
+"L": "1/16",
+"K": "F",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p!a g f e f e d c d c B A | c2 B2 B4 z4 | g f e d c d e f g a b c' | b2 a2 a4 z4 | a g f e f e d ^c d4 | g f e d e d c =B c B A G | _A2 G2 =A2 G2 e2 d2 | c2 c2 =B2 c2 d2 c2 | !p!c2 c d e2 e f g4 | f2 f g a2 a b c'4 | c'2 c' d' e'2 e' f' g'4 | f'2 f' g' a'2 a' b' c''4 | !f!c'' b' a' g' f' e' d' c' b a g f | d'2 d' c' b2 b a g2 g f | e d c d e f g a b c' d' e' | f'2 z2 !f![A,F]4 z4 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "[F,A,C]12 | [F,G,D]4 [F,G,D]4 [F,G,D]4 | [E,B,C]12 | [F,A,C]4 [F,A,C]4 [F,A,^C]4 | [F,A,D]8 [F,A,D]4 | [G,CE]8 [G,CE]4 | [G,=B,F]4 [G,B,F]4 [G,B,F]4 | [CE]2 z8 z2 | B,2 C2 B,2 C2 B,2 C2 | A,2 C2 A,2 C2 A,2 C2 | B,2 C2 B,2 C2 B,2 C2 | A,2 C2 A,2 C2 A,2 C2 | [F,A,]12 | [B,D]2 z8 z2 | [C,B,]12 | [F,A,]2 z2 F,,4 z4 |]"
+}
+]
+},
+{
+"id": "lib-prayer",
+"w": 6,
+"title": "Morning Prayer",
+"by": "P. I. Tchaikovsky (1878), Album for the Young Op. 39 No. 1",
+"tempo": 66,
+"tips": [
+"A quiet chorale: four voices like a choir. Hold every note its full value and connect the chords.",
+"Practise the top voice alone, then top + bass, then everything."
+],
+"src": "Mutopia Project edition typeset by Rem Zolotykh (CC0-1.0)",
+"M": "3/4",
+"L": "1/16",
+"K": "G",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p![GB]4 [GB]6 [FA]2 | [Gc]4 [GB]8 | [FA]4 [EG]4 [EA]4 | [^DB]12 | !mp![DB]4 E6 A2 | [CA]4 D6 F2 | [DG]4 [EG]4 e3 A | !mf!A12 | !p![GB]4 [GB]6 [FA]2 | [Gc]4 [GB]6 [GB]2 | [Gc]4 [GBd]4 [Gce]4 | !f!!5!f8 f4 | [B^d]4 e6 ^c2 | [Ad]4 [GB]4 [Gc]4 | B3 A A4 F4 | [B,G]4 z4 !f![Bg]4 | [cf]3 c c4 B2 A2 | [GB]4 z4 !mf![B,G]4 | [CF]3 C C4 B,2 A,2 | [G,B,]4 [G,E]4 [G,D]4 | [^CE]8 [=CF]4 | [B,G]8 B,4 | [B,D]8 x4 | !pp![GBd]12 |]",
+"stem": "up"
+},
+{
+"h": "R",
+"clef": "treble",
+"m": "x12 | x12 | x12 | x12 | x4 ^C8 | x4 B,4 C4 | x8 G4 | G4 F2 E2 F4 | x12 | x12 | x12 | [F^c]12 | x4 B4 A4 | x12 | E8 D2 C2 | x12 | x8 F4 | x12 | x8 F,4 | x12 | x12 | x12 | x4 G4 [GB]4 | x12 |]",
+"staffWith": 1,
+"stem": "down"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "[G,D]4 [G,D]6 [D,D]2 | [E,C]4 [G,D]8 | [D,D]4 [E,B,]4 [C,E,]4 | [B,,F,]12 | [^G,,E,]4 E,8 | [F,,D,]4 D,8 | [B,,G,]4 [C,G,]4 [^C,A,]4 | A,8 D4 | [G,D]4 [G,D]6 [D,D]2 | [E,C]4 [G,D]4 =F4 | E4 D4 C2 B,2 | ^A,12 | [A,F]4 E8 | [F,D]4 [G,D]4 [E,C]4 | [C,G,]8 D,4 | D,4 x4 D,4 | _E,12 | D,4 x4 D,4 | _E,12 | D,4 C,4 B,,4 | _B,,8 A,,4 | x4 D,8 | [G,,D,]12 | [G,,D,]12 |]",
+"stem": "up"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "x12 | x12 | x12 | x12 | x4 A,,4 G,,4 | x4 G,,4 A,,4 | x12 | D,12 | x12 | x12 | x12 | x12 | x4 ^G,4 =G,4 | x12 | x12 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,2 G,,2 G,,2 G,,2 G,,2 G,,2 | G,,12 | x12 | x12 |]",
+"staffWith": 1,
+"stem": "down"
+}
+]
+},
+{
+"id": "lib-clem1",
+"w": 6,
+"title": "Sonatina in C, 1st movement",
+"by": "M. Clementi (1797), Op. 36 No. 1",
+"tempo": 116,
+"tips": [
+"Classical sonata form: a bright first theme, a second theme in G major, then the opening comes back.",
+"Scales and broken chords everywhere — your Scale Climb work pays off here."
+],
+"src": "Mutopia Project edition typeset by Brian D. Rude (CC0-1.0)",
+"M": "2/2",
+"L": "1/8",
+"K": "C",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "c2 e c G2 G2 | c2 e c G2 g2 | f e d c B c B c | d c B A G2 z2 | c2 e c G2 G2 | e2 g e c2 e c | d B c A B G A ^F | G A B c d e ^f g | A2 a2 a2 a2 | B c d e ^f g a b | c2 c'2 c'2 c'2 | d g b d' c' b a g | ^f e g f a g f e | e d c B d c B A | G4 z4 | B2 d B G2 G2 | c2 _e c G2 g2 | f2 d2 _e2 c2 | B c d B G2 G2 | g G g G g G g G | g G g G g G g G | d _e f d f e d c | [Bg]2 z6 | C2 E C G,2 G,2 | C2 E C G,2 G2 | F E D C B, C B, C | D C B, A, G,2 z2 | C2 G, C E2 E2 | E2 C E G2 c2 | [EG]2 [DF]2 [CE]2 [B,D]2 | C D E F G A B c | D2 d2 d2 d2 | E F G A B c d e | F2 f2 f2 f2 | G c e g f e d c | a g f e d c B A | G A F G E F D E | C2 z6 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "C,2 z6 | C,2 z6 | C,2 z2 C,2 z2 | G,,2 z2 G, F, E, D, | C,2 z6 | C2 z4 ^F,2 | G,2 C,2 D,2 D,,2 | G,,2 z6 | ^F, D A, D F, D A, D | G,2 z6 | A, D C D A, D C D | B,2 z6 | C2 z2 C,2 z2 | D,2 z2 D,,2 z2 | G,, B,, D, G, G,,2 z2 | F8 | _E8 | B,4 C4 | G,4 z4 | F2 G,2 D2 G,2 | _E2 G,2 C2 G,2 | B,2 z2 C2 z2 | G,2 G,,2 G, F, E, D, | C,2 z6 | C,2 z6 | C,2 z2 C,2 z2 | G,,2 z2 G,, F,, E,, D,, | C,,2 z6 | C,2 z6 | G,2 z2 G,,2 z2 | C,2 z6 | B,, G, D, G, B,, G, D, G, | C,2 z6 | D, G, F, G, D, G, F, G, | E,2 z6 | F,2 z2 F,2 z2 | G,2 z2 G,,2 z2 | C,, E,, G,, C, C,,2 z2 |]"
+}
+]
+},
+{
+"id": "lib-loss",
+"w": 7,
+"title": "First Loss",
+"by": "R. Schumann (1848), Album for the Young Op. 68 No. 16",
+"tempo": 76,
+"tips": [
+"A sad song in E minor — the melody passes between the hands.",
+"Starts with a pickup eighth note."
+],
+"src": "Mutopia Project edition typeset by Philippe Hézaine (CC-BY-SA-4.0)",
+"M": "2/4",
+"L": "1/8",
+"K": "Em",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "g | f e ^d e | B3 e | c3 e | B3 B | c c B A | G G F E | ^D3 E | [^DF]3 g | f e ^d e | B3 e | c3 e | B3 B | c c B A | G G F E | ^D3 F | E2 z e | d c B c | A [=FB] [Ec] e | d c B c | E [^DF] [EG] z | z3 g | f e ^d e | d c B c | B A G [Ag] | f e ^d e | B3 e | c3 e | B3 !f!E | !f![Ed] [Ec] z E | !f![^Dc] [EB] [CFA] [^CEG] | [B,EG]2 [A,B,^DF]2 | [G,B,E]2 z2 |]"
+},
+{
+"h": "L",
+"clef": "treble",
+"m": "z | z4 | z G [EG]2 | z A [EA]2 | z G [EG]2 | z F ^D F | z E A, ^A, | z ^A, B,2 | B, B, B,, z | z4 | z G [EG]2 | z A [EA]2 | z G [EG]2 | z F ^D F | z E A, ^A, | z ^A, B, =A, | [E,G,] E, E,, z | z3 E | =F D C z | z3 A, | C A, E, G | F E ^D E | B,3 G | F E ^D E | D C B, ^D | [EG]4 | z G [EG]2 | z A [EA]2 | z G [EG] z | [^G,B,] [A,C] z E, | [F,A,] [G,B,] A,, ^A,, | B,,2 B,,2 | B,, E, E,, z |]",
+"stem": "up"
+},
+{
+"h": "L",
+"clef": "treble",
+"m": "x | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | C4 | B,4 | A,4 | A,2 B,2 | x4 | x4 | x4 | x4 | x4 | x4 | x4 | x4 |]",
+"staffWith": 1,
+"stem": "down"
+}
+]
+},
+{
+"id": "lib-wooden",
+"w": 7,
+"title": "March of the Wooden Soldiers",
+"by": "P. I. Tchaikovsky (1878), Album for the Young Op. 39 No. 5",
+"tempo": 104,
+"tips": [
+"Crisp dotted rhythms and staccato chords, like toy soldiers marching.",
+"Keep the tempo steady — practise with the metronome on."
+],
+"src": "Mutopia Project edition typeset by Anonymous (CC0-1.0)",
+"M": "2/4",
+"L": "1/16",
+"K": "D",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "[Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 [ce]2 z2 | f2 z2 [df]2 z2 | [eg]2 z [df] [ce]2 z [Bd] | [ce]2 z6 | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 [ce]2 z2 | f2 z2 [df]2 z2 | [ce]2 z [Bd] [Ac]2 z [^GB] | A2 z6 | [EA]2 z2 A2 z2 | _B3 A B2 z ^G | A2 z2 A2 z2 | _B3 A B2 z ^G | A2 z2 B2 z2 | [^Gc]2 z2 [Ac]2 z2 | [Bd]2 z c B2 z A | ^G2 z6 | [EA]2 z2 A2 z2 | _B3 A B2 z ^G | A2 z2 A2 z2 | _B3 A B2 z ^G | A2 z2 B2 z2 | [^Gc]2 z2 [Ac]2 z2 | [Bd]2 z c B2 z c | A2 z6 | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 [ce]2 z2 | f2 z2 [df]2 z2 | [eg]2 z [df] [ce]2 z [Bd] | [ce]2 z6 | [Ad]2 z2 d2 z2 | B3 ^A B2 z c | d2 z2 d2 z2 | B3 ^A B2 z c | [Ad]2 z2 [ce]2 z2 | f2 z2 [df]2 z2 | e2 z ^d e2 z f | d2 z6 |]"
+},
+{
+"h": "L",
+"clef": "treble",
+"m": "[DF]2 z6 | [DG]3 F G2 z E | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z2 A2 z2 | d2 z6 | [DA]2 z6 | A2 A A A2 A2 | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z2 A2 z2 | d2 z2 D2 z2 | E8 | A,2 A, A, A,2 A,2 | [A,C]2 z6 | [A,D=F]8 | [A,CE]2 z6 | [A,D=F]8 | [A,CE]2 z2 [E^G]2 z2 | [C^E]2 z2 F2 z2 | [B,F]2 z6 | E2 z D C2 z B, | [A,C]2 z6 | [A,D=F]8 | [A,CE]2 z6 | [A,D=F]8 | [A,CE]2 z2 [E^G]2 z2 | [C^E]2 z2 F2 z2 | [B,F]2 z2 [E^G]2 z2 | A,2 z A, B,2 z C | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z2 A2 z2 | d2 z6 | [DA]2 z6 | A2 A A A2 A2 | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z6 | [DG]3 F G2 z E | [DF]2 z2 A2 z2 | d2 z2 B2 z2 | [GB]2 z2 [Ac]2 z2 | D2 z6 |]"
+}
+]
+},
+{
+"id": "lib-inv1",
+"w": 7,
+"title": "Invention No. 1 in C",
+"by": "J. S. Bach (1723), BWV 772",
+"tempo": 66,
+"tips": [
+"Two equal voices: the right hand states the short motif, the left hand imitates it one half-bar later.",
+"Practise hands separately until each line sings on its own."
+],
+"src": "Mutopia Project edition typeset by jeff covey (CC-BY-SA-4.0)",
+"M": "4/4",
+"L": "1/32",
+"K": "C",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "z2 C2 D2 E2 F2 D2 E2 C2 G4 c4 B4 c4 | d2 G2 A2 B2 c2 A2 B2 G2 d4 g4 f4 g4 | e2 a2 g2 f2 e2 g2 f2 a2 g2 f2 e2 d2 c2 e2 d2 f2 | e2 d2 c2 B2 A2 c2 B2 d2 c2 B2 A2 G2 ^F2 A2 G2 B2 | A4 D4 c6 d2 B2 A2 G2 ^F2 E2 G2 F2 A2 | G2 B2 A2 c2 B2 d2 c2 e2 d2 B c d2 g2 B4 A2 G2 | G4 z12 z2 G2 A2 B2 c2 A2 B2 G2 | ^F4 z12 z2 A2 B2 c2 d2 B2 c2 A2 | B4 z12 z2 d2 c2 B2 A2 c2 B2 d2 | c4 z12 z2 e2 d2 c2 B2 d2 ^c2 e2 | d4 ^c4 d4 e4 f4 A4 B4 c4 | d4 ^F4 ^G4 A4 B4 c4 d8 | d2 E2 ^F2 ^G2 A2 F2 G2 E2 e2 d2 c2 e2 d2 c2 B2 d2 | c2 a2 ^g2 b2 a2 e2 f2 d2 ^G2 f2 e2 d2 c4 B2 A2 | A2 a2 g2 f2 e2 g2 f2 a2 g16 | g2 e2 f2 g2 a2 f2 g2 e2 f16 | f2 g2 f2 e2 d2 f2 e2 g2 f16 | f2 d2 e2 f2 g2 e2 f2 d2 e16 | e2 c2 d2 e2 f2 d2 e2 c2 d2 e2 f2 g2 a2 f2 g2 e2 | f2 g2 a2 b2 c'2 a2 b2 g2 c'4 g4 e4 d2 c2 | c2 _B2 A2 G2 F2 A2 G2 B2 A2 =B2 c2 E2 D2 c2 F2 B2 | [EGc]32 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "z16 z2 C,2 D,2 E,2 F,2 D,2 E,2 C,2 | G,4 G,,4 z8 z2 G,2 A,2 B,2 C2 A,2 B,2 G,2 | C4 B,4 C4 D4 E4 G,4 A,4 B,4 | C4 E,4 ^F,4 G,4 A,4 B,4 C8 | C2 D,2 E,2 ^F,2 G,2 E,2 F,2 D,2 G,4 B,,4 C,4 D,4 | E,4 ^F,4 G,4 E,4 B,,6 C,2 D,4 D,,4 | z2 G,,2 A,,2 B,,2 C,2 A,,2 B,,2 G,,2 D,4 G,4 ^F,4 G,4 | A,2 D,2 E,2 ^F,2 G,2 E,2 F,2 D,2 A,4 D4 C4 D4 | G,2 G2 F2 E2 D2 F2 E2 G2 F4 E4 F4 D4 | E2 A2 G2 F2 E2 G2 F2 A2 G4 F4 G4 E4 | F2 _B2 A2 G2 F2 A2 G2 B2 A2 G2 F2 E2 D2 F2 E2 G2 | F2 E2 D2 C2 B,2 D2 C2 E2 D2 C2 B,2 A,2 ^G,2 B,2 A,2 C2 | B,4 E,4 D6 E2 C2 B,2 A,2 G,2 ^F,2 A,2 ^G,2 B,2 | A,2 C2 B,2 D2 C2 E2 D2 F2 E4 A,4 E4 E,4 | A,4 A,,4 z8 z2 E2 D2 C2 B,2 D2 ^C2 E2 | D16 D2 A,2 B,2 C2 D2 B,2 C2 A,2 | B,16 B,2 D2 C2 B,2 A,2 C2 B,2 D2 | C16 C2 G,2 A,2 _B,2 C2 A,2 B,2 G,2 | A,4 _B,4 A,4 G,4 F,4 D4 C4 B,4 | A,4 F4 E4 D4 E2 D,2 E,2 F,2 G,2 E,2 F,2 D,2 | E,4 C,4 D,4 E,4 F,2 D,2 E,2 F,2 G,4 G,,4 | [C,,C,]32 |]"
+}
+]
+},
+{
+"id": "lib-chop4",
+"w": 7,
+"title": "Prelude in E minor",
+"by": "F. Chopin (1839), Op. 28 No. 4",
+"tempo": 52,
+"tips": [
+"Left-hand chords change by one note at a time (half steps): watch which finger moves.",
+"Right hand: a long, simple melody. Use the pedal gently; change it with each chord."
+],
+"src": "Mutopia Project edition typeset by Magnus Lewis-Smith (CC0-1.0)",
+"M": "2/2",
+"L": "1/16",
+"K": "Em",
+"voices": [
+{
+"h": "R",
+"clef": "treble",
+"m": "!p!B,3 B | !pp!B12 c4 | B12 c4 | B12 c4 | B12 _B4 | A12 B4 | A12 B4 | A12 B3 A | A12 ^G4 | ^G4 A2 B2 d2 c2 E2 A2 | F12 A4 | F12 A4 | G2 F2 C2 B,2 ^D2 F2 (3:2:3 d2 c2 B2 | !p!B12 c4 | B12 c4 | B12 c4 | B3 ^A A4 ^^g4 f3 e | !f!e2 ^d2 c'2 d2 d2 e2 g2 B2 | d2 c2 (3:2:3 e2 E2 A2 F6 A2 | !p!F12 A4 | F12 F3 E | E12 F4 | E12 F4 | E8 z8 | !pp!E8 ^D8 | E16 |]"
+},
+{
+"h": "L",
+"clef": "bass",
+"m": "z4 | [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 | [F,A,E]2 [F,A,E]2 [F,A,E]2 [F,A,E]2 [F,A,^D]2 [F,A,D]2 [F,A,D]2 [F,A,D]2 | [=F,A,^D]2 [F,A,D]2 [F,A,D]2 [F,A,D]2 [F,A,=D]2 [F,A,D]2 [F,^G,D]2 [F,G,D]2 | [E,^G,D]2 [E,G,D]2 [E,G,D]2 [E,G,D]2 [E,=G,D]2 [E,G,D]2 [E,G,^C]2 [E,G,C]2 | [E,G,C]2 [E,G,C]2 [E,G,C]2 [E,G,C]2 [E,F,C]2 [E,F,C]2 [E,F,C]2 [E,F,C]2 | [E,F,C]2 [E,F,C]2 [E,F,C]2 [E,F,C]2 [^D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 | [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 | [D,=F,C]2 [D,F,C]2 [D,F,C]2 [D,F,C]2 [D,F,B,]2 [D,F,B,]2 [D,F,B,]2 [D,F,B,]2 | [C,E,B,]2 [C,E,B,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 | [B,,E,A,]2 [B,,E,A,]2 [B,,^D,A,]2 [B,,D,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 | [B,,^D,A,]2 [B,,D,A,]2 [B,,D,A,]2 [B,,D,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 | [B,,^D,A,]4 z12 | [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 | [F,A,E]2 [F,A,E]2 [F,A,E]2 [F,A,E]2 [=F,A,^D]2 [F,A,D]2 [F,A,D]2 [F,A,D]2 | [=F,^G,^D]2 [F,G,D]2 [F,G,=D]2 [F,G,D]2 [E,G,D]2 [E,G,D]2 [E,G,D]2 [E,G,D]2 | [E,G,D]2 [E,G,D]2 [E,G,^C]2 [E,G,C]2 [^C,E,^A,]2 [C,E,A,]2 [=C,E,=A,]2 [C,E,A,]2 | [B,,,B,,]2 [A,CFA]2 [A,CFA]2 [A,CFA]2 [G,B,^DF]2 [G,B,E]2 [G,B,E]2 [G,B,E]2 | [A,CE]2 [A,CE]2 A,,2 [E,F,C]2 [B,,E,B,]2 [B,,E,B,]2 [C,E,A,]2 [C,E,A,]2 | [B,,E,B,]2 [B,,E,B,]2 [B,,E,B,]2 [B,,E,B,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 [C,E,A,]2 | [B,,E,B,]2 [B,,E,B,]2 [B,,E,B,]2 [B,,E,B,]2 [B,,^D,B,]2 [B,,D,B,]2 [B,,D,A,]2 [B,,D,A,]2 | [C,G,]2 [C,G,]2 [C,G,]2 [C,G,]2 [C,_B,]2 [C,B,]2 [C,E,A,]2 [C,E,A,]2 | [B,,E,A,]2 [B,,E,A,]2 [B,,E,^G,]2 [B,,E,G,]2 [B,,E,=G,]2 [B,,E,G,]2 [B,,E,G,]2 [B,,E,G,]2 | [_B,,C,G,]8 z8 | [B,,,B,,E,F,B,]8 [B,,,F,,B,,^D,F,B,]8 | [E,,,E,,E,G,B,]16 |]"
+}
+]
+}
+]; })(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>/* library.js */
+/* Tonleiter repertoire ("Music room"): extra pieces for every wing.
+   Part 1 (this file): simple arrangements of traditional and public-domain tunes, written for this app.
+   Part 2 (library-data.js): pieces converted note-for-note from Mutopia Project engravings.
+   Library pieces are optional: they earn stars and XP but never block the tower. */
+(function (G) {
+  'use strict';
+  const T = G.Tonleiter = G.Tonleiter || {};
+  const A = (id, w, title, by, M, L, tempo, K, R, Lh, tips, extra) => Object.assign({
+    id: 'lib-' + id, w, title, by, src: 'Arrangement for Tonleiter (public-domain tune)', M, L, tempo, K, tips,
+    voices: [R && { h: 'R', clef: 'treble', m: R }, Lh && { h: 'L', clef: 'bass', m: Lh }].filter(Boolean)
+  }, extra || {});
+
+  const ARR = [
+    // ---------- Wing 1: C position ----------
+    A('mary', 1, 'Mary Had a Little Lamb', 'Traditional (L. Mason, 1830), arr.', '4/4', '1/4', 92, 'C',
+      '!3!E D C D | E E E2 | D D D2 | E !5!G G2 | E D C D | E E E E | D D E D | C4 |]',
+      '!5!C,4 | C,4 | !1!G,4 | C,4 | C,4 | C,4 | G,4 | C,4 |]',
+      ['Right hand stays in C position the whole time: thumb on middle C.', 'Left hand plays only C and G and changes at the bar line.']),
+    A('lune', 1, 'Au clair de la lune', 'French traditional, arr.', '4/4', '1/4', 88, 'C',
+      '!1!C C C D | E2 D2 | C E D D | C4 | C C C D | E2 D2 | C E D D | C4 | z4 | z4 | z4 | z4 | C C C D | E2 D2 | C E D D | C4 |]',
+      'z4 | z4 | z4 | z4 | z4 | z4 | z4 | z4 | !1!D, D, D, D, | !4!A,,2 A,,2 | D, C, B,, A,, | !5!G,,4 | z4 | z4 | z4 | z4 |]',
+      ['The hands take turns: the left hand sings the middle of the song (bars 9–12) in G position, pinky on G2.', 'Bar 3: C to E is a skip (a 3rd) — fingers 1 to 3.']),
+
+    // ---------- Wing 2: new positions, accidentals ----------
+    A('bridge', 2, 'London Bridge', 'English traditional, arr.', '4/4', '1/4', 96, 'C',
+      '!4!G A G F | E F G2 | !1!D E F2 | E F G2 | G A G F | E F G2 | D2 G2 | E2 !1!C2 |]',
+      '!5!C,4 | C,4 | !1!G,4 | C,4 | C,4 | C,4 | G,4 | C,4 |]',
+      ['New position: thumb on D (D E F G A) — G is finger 4.', 'Last bar: the thumb slides down from D to C.']),
+    A('wenceslas', 2, 'Good King Wenceslas', 'Piae Cantiones (1582), arr.', '4/4', '1/4', 92, 'G',
+      '!4!G G G A | G G !1!D2 | E D E F | G2 G2 | G G G A | G G D2 | E D E F | G2 G2 | !5!d c B A | B A !1!G2 | !2!E D E F | G2 G2 | !1!D D E F | G G A2 | !5!d c B A | G2 !4!c2 | !1!G4 |]',
+      '!5!G,,4 | G,,2 !1!D,2 | C,3 D, | G,,4 | G,,4 | G,,2 D,2 | C,3 D, | G,,4 | G,,2 D,2 | G,,4 | C,3 D, | G,,4 | D,4 | G,,2 D,2 | G,,2 D,2 | G,,2 C,2 | G,,4 |]',
+      ['Two right-hand positions: thumb on D for most of the song, thumb on G for "d c B A".', 'F♯ is in the key signature: every F is F♯.']),
+    A('mountainking', 2, 'In the Hall of the Mountain King', 'E. Grieg (1875), Peer Gynt Op. 46 — theme, arr.', '4/4', '1/8', 100, 'Bm',
+      '!1!B, C D E F D F2 | !4!^E C ^E2 =E =C E2 | !1!B, C D E F !1!D !2!F !5!B | !4!A F D F A4 | !1!B c d e f d f2 | !4!^e c ^e2 =e =c e2 | !1!B c d e f !1!d !2!f !5!b | !4!a f d f a4 |]',
+      '!1!B,,2 !5!F,,2 B,,2 F,,2 | B,,2 F,,2 B,,2 F,,2 | B,,2 F,,2 B,,2 F,,2 | !1!D,2 !4!A,,2 D,2 A,,2 | B,,2 F,,2 B,,2 F,,2 | B,,2 F,,2 B,,2 F,,2 | B,,2 F,,2 B,,2 F,,2 | D,2 A,,2 D,2 A,,2 |]',
+      ['Grieg speeds this tune up every time it comes back. Start at 60 % tempo and add 10 % after each clean run.', 'E♯ (bar 2) is the white key F; then E and C return to natural.', 'Bar 3: the thumb passes under to D so the hand can reach the high B.'],
+      { src: 'Arrangement for Tonleiter; melody checked against Grieg\'s own piano version (Mutopia Project)' }),
+
+    // ---------- Wing 3: chords, dotted rhythms, key of F, waltz bass ----------
+    A('auralee', 3, 'Aura Lee', 'G. R. Poulton (1861), arr.', '4/4', '1/4', 84, 'G',
+      '!1!D G F G | A E A2 | G F E F | G4 | D G F G | A E A2 | G F E F | G4 | !3!B B B2 | B B B2 | B A !1!G A | B4 | B B c B | A !1!E !4!A2 | G F B A | G4 |]',
+      '!5!G,,4 | A,,4 | !1!D,4 | G,,4 | G,,4 | A,,4 | D,4 | G,,4 | G,,4 | B,,4 | G,,2 C,2 | G,,4 | G,,4 | A,,4 | D,4 | G,,4 |]',
+      ['The tune was reused in 1956 for "Love Me Tender".', 'Verse: thumb on D. Chorus (bar 9): thumb on G. Bar 14: the thumb drops to E for the last line.']),
+    A('largo', 3, 'Going Home (Largo)', 'A. Dvořák (1893), Symphony No. 9 — theme, arr.', '4/4', '1/8', 60, 'F',
+      '!3!A3 c c4 | A3 G F4 | G3 A c3 A | G8 | A3 c c4 | A3 G F4 | G3 A G3 F | F8 |]',
+      '!5![F,,C,]8 | [F,,C,]8 | !5![C,G,]8 | [C,G,]8 | [F,,C,]8 | [F,,C,]8 | [C,G,]8 | [F,,C,]8 |]',
+      ['Largo = very slow and broad. Count the dotted rhythm: long (3 eighths) – short (1 eighth).', 'Everything sits in F position: thumb on F, B♭ would be finger 4.']),
+    A('silentnight', 3, 'Silent Night', 'F. X. Gruber (1818), arr.', '3/4', '1/8', 80, 'G',
+      '!3!d3 e d2 | !1!B6 | d3 e d2 | B6 | !5!a4 a2 | f6 | g4 g2 | !1!d6 | e4 e2 | g3 f e2 | d3 e d2 | !1!B6 | !2!e4 e2 | g3 f e2 | d3 e d2 | B6 | !5!a4 a2 | c\'3 a f2 | g6 | b6 | g2 d2 B2 | d3 c A2 | !1!G6 |]',
+      '!5!G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | F,,2 [C,D,]2 [C,D,]2 | F,,2 [C,D,]2 [C,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [C,E,]2 [C,E,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [C,E,]2 [C,E,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | F,,2 [C,D,]2 [C,D,]2 | F,,2 [C,D,]2 [C,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | G,,2 [B,,D,]2 [B,,D,]2 | F,,2 [C,D,]2 [C,D,]2 | [G,,B,,D,]6 |]',
+      ['Waltz bass: low note on beat 1, a soft chord on beats 2 and 3. Chords: I (G B D), IV (G C E), V7 (F♯ C D).', 'Melody notes checked against a Mutopia Project engraving.']),
+
+    // ---------- Wing 4: thumb-under, cross-over ----------
+    A('deckthehalls', 4, 'Deck the Halls', 'Welsh traditional, arr.', '4/4', '1/8', 100, 'C',
+      '!5!G3 F E2 D2 | C2 D2 E2 C2 | !3!D E F D E3 D | C2 !1!B,2 C4 | !5!G3 F E2 D2 | C2 D2 E2 C2 | !3!D E F D E3 D | C2 !1!B,2 C4 | !1!D3 E F2 D2 | E3 F G2 D2 | !1!E ^F G2 !1!A B c2 | B2 A2 !3!G4 | !5!G3 F E2 D2 | C2 D2 E2 C2 | !5!A A A A G3 F | E2 D2 !1!C4 |]',
+      '!5!C,8 | C,8 | !1!G,8 | C,8 | C,8 | C,8 | G,8 | C,8 | G,8 | C,8 | !4!D,8 | !1!G,8 | C,8 | C,8 | !2!F,8 | !1!G,4 !5!C,4 |]',
+      ['Bar 11 is a scale run: the thumb passes under on A; in bar 12 finger 3 crosses back over to G.', 'The "fa-la-la" bars (3 and 7): put the thumb on B so C–B–C is comfortable.'])
+  ];
+
+  const lib = ARR.concat(T.LIBDATA || []);
+  lib.sort((a, b) => a.w - b.w);
+  lib.forEach((p, i) => { p.n = 200 + i; p.lib = true; });
+  T.LIBRARY = lib;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* core.js */
 /* Tonleiter core: state, audio, input (mic / MIDI / keys), piano widget, score, practice engine */
 (function () {
@@ -1031,7 +1688,7 @@ pre,.scroll{overflow-x:auto}
 
   // ================= STATE =================
   const KEY = 'tonleiter.v1';
-  const DEF = () => ({ xp: 0, floors: {}, days: {}, drills: {}, custom: [], settings: { input: 'auto', gate: 0.0025, a4: 440, latency: 0.01, lenient: true, vol: 0.8, met: 0.5, accompany: true, labels: true } });
+  const DEF = () => ({ xp: 0, floors: {}, days: {}, drills: {}, custom: [], log: { runs: [], notes: {} }, settings: { input: 'auto', gate: 0.0025, a4: 440, latency: 0.01, lenient: true, vol: 0.8, met: 0.5, accompany: true, labels: true } });
   function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.floors) { const d = DEF(); s.settings = Object.assign(d.settings, s.settings); return Object.assign(d, s); } } catch (e) { } return DEF(); }
   const S = T.S = load();
   T.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
@@ -1040,6 +1697,10 @@ pre,.scroll{overflow-x:auto}
   T.day = () => { const t = T.today(); return S.days[t] || (S.days[t] = { xp: 0, min: 0, runs: 0 }); };
   T.addXP = (n, why) => { S.xp += n; T.day().xp += n; T.save(); T.toast('+' + n + ' XP · ' + why); T.emit('xp'); };
   T.streak = () => { let n = 0, off = 0; if (!S.days[T.today()]) off = -1; while (S.days[T.today(off)]) { n++; off--; } return n; };
+  // practice log for the stats page: runs and per-note first-try hits / misses
+  T.log = () => { const L = S.log || (S.log = { runs: [], notes: {} }); L.runs = L.runs || []; L.notes = L.notes || {}; return L; };
+  T.logRun = rec => { const L = T.log(); L.runs.push(Object.assign({ t: Date.now(), d: T.today() }, rec)); if (L.runs.length > 1500) L.runs.splice(0, L.runs.length - 1500); T.save(); T.emit('run', rec); };
+  T.noteStat = (midi, ok) => { if (!(midi >= 21 && midi <= 108)) return; const a = T.log().notes[midi] || (T.log().notes[midi] = [0, 0]); a[ok ? 0 : 1]++; };
   const bus = new Map();
   T.on = (ev, fn) => { if (!bus.has(ev)) bus.set(ev, new Set()); bus.get(ev).add(fn); return () => bus.get(ev).delete(fn); };
   T.emit = (ev, d) => { (bus.get(ev) || []).forEach(f => { try { f(d); } catch (e) { console.error(e); } }); };
@@ -1314,7 +1975,7 @@ pre,.scroll{overflow-x:auto}
         sc.unmark('n-cur'); const s = this.steps[i];
         if (!s) return this.stop();
         sc.mark(s.act, 'n-cur'); sc.box(s.mm); this.hint(s);
-        got = new Set(); I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
+        got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
         if (this.o.onStep) this.o.onStep(i, this.steps.length);
       };
       this.off = I.on(ev => {
@@ -1328,13 +1989,14 @@ pre,.scroll{overflow-x:auto}
           got.add(m); this.res.correct++; if (this.o.piano) this.o.piano.flash(ev.midi, 'ok');
           if (exp.every(x => got.has(x))) {
             sc.unmark('n-cur'); sc.mark(s.act, 'n-ok'); prev = new Set(exp); i++;
+            s.act.forEach(n => T.noteStat(n.midi, !this.stepBad));
             setTimeout(() => this.alive && show(), 40);
           }
         } else {
           // other-hand notes never count as mistakes
           if (s.notes.some(n => n.midi === ev.midi)) return;
           const flag = () => {
-            this.res.wrong++; this.barMiss(s.mm);
+            this.res.wrong++; this.barMiss(s.mm); this.stepBad = true;
             if (this.o.piano) this.o.piano.flash(ev.midi, 'bad');
             sc.mark(s.act, 'n-bad'); setTimeout(() => sc.unmark('n-bad'), 350);
             if (this.o.onWrong) this.o.onWrong(ev.midi, s);
@@ -1388,7 +2050,7 @@ pre,.scroll{overflow-x:auto}
             const same = e.n.midi === ev.midi || (ev.src === 'mic' && S.settings.lenient && (e.n.midi - ev.midi) % 12 === 0);
             const d = Math.abs(ev.t - e.t); if (same && d < win && d < bd) { best = e; bd = d; }
           }
-          if (best) { best.hit = true; best.d = ev.t - best.t; this.res.deltas.push(best.d); this.res.correct += bd < 0.09 ? 1 : 0.7; if (bd < 0.09) this.res.perfect++; else this.res.good++; sc.mark([best.n], 'n-ok'); if (o.piano) o.piano.flash(ev.midi, 'ok'); }
+          if (best) { best.hit = true; T.noteStat(best.n.midi, true); best.d = ev.t - best.t; this.res.deltas.push(best.d); this.res.correct += bd < 0.09 ? 1 : 0.7; if (bd < 0.09) this.res.perfect++; else this.res.good++; sc.mark([best.n], 'n-ok'); if (o.piano) o.piano.flash(ev.midi, 'ok'); }
           else if (ev.t > T0 - 0.2) {
             const near = exp.find(e => Math.abs(ev.t - e.t) < win * 1.5 && e.n.midi === ev.midi);
             if (near) return;
@@ -1414,7 +2076,7 @@ pre,.scroll{overflow-x:auto}
           if (o.onStep) o.onStep(k, this.steps.length);
         }
         if (k < 0 && this.steps[0]) this.hint(this.steps[0]);
-        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
+        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
         if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
         this.raf = requestAnimationFrame(tick);
       };
@@ -1449,15 +2111,18 @@ pre,.scroll{overflow-x:auto}
   const app = () => $('#app');
   const STAR = '<svg viewBox="0 0 24 24" class="st"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
   const LOCK = '<svg viewBox="0 0 24 24" class="ic"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+  const NOTE = '<svg viewBox="0 0 24 24" class="ic"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8h7V3z"/></svg>';
   const FLAME = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>';
   const stars = (n, max = 3) => '<span class="stars">' + Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('') + '</span>';
 
   // ---------- floors & progress ----------
   const customFloors = () => S.custom.map((c, i) => ({ id: c.id, n: 100 + i, w: 8, custom: true, title: c.title, piece: c.piece, concept: { bullets: c.notes || [] }, quiz: null, tips: c.tips || [] }));
-  const allFloors = () => T.FLOORS.concat(customFloors());
+  const libFloors = () => (T.LIBRARY || []).map(p => ({ id: p.id, n: p.n, w: p.w, lib: true, title: p.title, piece: p, concept: { bullets: [] }, quiz: null, tips: p.tips || [] }));
+  const allFloors = () => T.FLOORS.concat(customFloors(), libFloors());
   const need = f => f.boss ? 2 : 1;
-  const cleared = f => { const s = S.floors[f.id]; return !!(s && s.quiz && s.stars >= need(f)); };
-  const unlocked = f => f.custom || f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars));
+  const cleared = f => { const s = S.floors[f.id]; if (f.lib || f.custom) return !!(s && s.stars >= 1); return !!(s && s.quiz && s.stars >= need(f)); };
+  const unlocked = f => f.custom || (f.lib ? wingOpen(f.w) : (f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars))));
+  const wingOpen = w => !!S.settings.allPieces || unlocked(T.FLOORS.find(f => f.w === w));
   const current = () => T.FLOORS.find(f => !cleared(f)) || T.FLOORS[T.FLOORS.length - 1];
   const nCleared = () => T.FLOORS.filter(cleared).length;
   const totalStars = () => T.FLOORS.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0);
@@ -1470,12 +2135,13 @@ pre,.scroll{overflow-x:auto}
   const dueReviews = () => T.FLOORS.filter(f => { const s = S.floors[f.id]; return s && s.review && s.review.due <= T.today(); });
 
   // ---------- header ----------
+  const navOn = h => { const cur = location.hash.slice(1) || 'tower'; if (h === 'drills') return cur.startsWith('drill') || cur.startsWith('runner'); if (h === 'pieces') return cur.startsWith('pieces') || (/^floor-(\d+)/.test(cur) && +cur.match(/^floor-(\d+)/)[1] >= 200); if (h === 'tower') return cur === 'tower' || (cur.startsWith('floor-') && !navOn('pieces')); return cur.startsWith(h); };
   function header() {
     const r = rank(), st = T.streak(), inp = I.status();
     const lvl = Math.floor(S.xp / 250), pct = (S.xp % 250) / 2.5;
     $('#hdr').innerHTML = `
       <a class="brand" href="#tower"><svg viewBox="0 0 40 40" class="logo"><rect x="11" y="4" width="18" height="7" rx="1.5"/><rect x="9" y="12" width="22" height="7" rx="1.5"/><rect x="7" y="20" width="26" height="7" rx="1.5"/><rect x="5" y="28" width="30" height="8" rx="1.5"/><rect x="15" y="4" width="3" height="4"/><rect x="22" y="4" width="3" height="4"/><rect x="14" y="12" width="3" height="4"/><rect x="23" y="12" width="3" height="4"/></svg><span>Tonleiter</span></a>
-      <nav class="nav">${[['tower', 'Tower'], ['climb', 'Scale Climb'], ['drills', 'Drills'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${(location.hash.slice(1) || 'tower').startsWith(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
+      <nav class="nav">${[['tower', 'Tower'], ['pieces', 'Pieces'], ['climb', 'Scale Climb'], ['drills', 'Games'], ['stats', 'Stats'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${navOn(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
       <div class="hstats">
         <span class="chip" title="Rank">${esc(r.title)}</span>
         <span class="xp" title="${S.xp} XP · ${250 - S.xp % 250} to next level"><b>Lv ${lvl + 1}</b><span class="bar"><i style="width:${pct}%"></i></span></span>
@@ -1497,6 +2163,9 @@ pre,.scroll{overflow-x:auto}
     header(); window.scrollTo(0, 0);
     if (h.startsWith('floor-')) return floorView(h.slice(6));
     if (h === 'drills' || h.startsWith('drill-')) return drillsView(h.slice(6));
+    if (h.startsWith('pieces')) return piecesView(h.slice(7));
+    if (h === 'stats') return statsView();
+    if (h.startsWith('runner') && T.runnerView) { const r = T.runnerView(app(), h.slice(7)); if (r) cleanup = r; return; }
     if (h === 'climb' && T.climbView) { const r = T.climbView(app()); if (r) cleanup = r; return; }
     if (h === 'syllabus') return syllabusView();
     if (h === 'settings') return settingsView();
@@ -1518,12 +2187,14 @@ pre,.scroll{overflow-x:auto}
   function towerView() {
     const cur = current(), d = T.day(), r = rank();
     let tower = '';
-    const floors = allFloors();
+    const floors = T.FLOORS.concat(customFloors()), lib = libFloors();
     const wings = T.WINGS.concat(S.custom.length ? [{ n: 8, name: 'Your Floors', level: 'Your own sheets', blurb: 'Pieces you added (ABC from the sheet-music-breakdown skill).' }] : []);
     for (const wg of wings.slice().reverse()) {
       const fl = floors.filter(f => f.w === wg.n).reverse();
       const done = fl.filter(cleared).length;
       tower += `<div class="landing"><div><b>Wing ${wg.n <= 7 ? wg.n : '★'} · ${esc(wg.name)}</b><span>${esc(wg.level)}</span></div><em>${wg.n <= 7 ? done + '/' + fl.length : ''}</em></div>`;
+      const room = lib.filter(f => f.w === wg.n);
+      if (room.length) { const open = wingOpen(wg.n), got = room.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0); tower += `<a class="room ${open ? '' : 'locked'}" ${open ? `href="#pieces-w${wg.n}"` : 'aria-disabled="true"'}>${NOTE}<span><b>Music room</b> · ${room.length} piece${room.length > 1 ? 's' : ''}${open ? '' : ' · opens with this wing'}</span><em>${open ? stars(Math.min(3, Math.round(got / room.length)), 3) + `<small>${got}/${room.length * 3}</small>` : LOCK}</em></a>`; }
       for (const f of fl) {
         const s = S.floors[f.id] || {}, un = unlocked(f), cl = cleared(f), isCur = f === cur;
         tower += `<a class="floor ${cl ? 'done' : ''} ${un ? '' : 'locked'} ${isCur ? 'cur' : ''} ${f.boss ? 'boss' : ''}" ${un ? `href="#floor-${f.n}"` : 'aria-disabled="true"'} id="fl-${f.n}">
@@ -1565,17 +2236,17 @@ pre,.scroll{overflow-x:auto}
     const [nStr, tabArg] = arg.split('-');
     const n = +nStr, f = allFloors().find(x => x.n === n);
     if (!f) { location.hash = 'tower'; return; }
-    if (!unlocked(f)) { T.toast('Clear the floor below first.'); location.hash = 'tower'; return; }
+    if (!unlocked(f)) { T.toast(f.lib ? 'This piece opens when you reach Wing ' + f.w + '.' : 'Clear the floor below first.'); location.hash = f.lib ? 'pieces' : 'tower'; return; }
     const s = T.fs(f.id), wing = T.WINGS[f.w - 1];
-    const tabs = f.custom ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
-    let tab = tabs.includes(tabArg) ? tabArg : (f.custom ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
+    const tabs = f.custom || f.lib ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
+    let tab = tabs.includes(tabArg) ? tabArg : (f.custom || f.lib ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
     app().innerHTML = `
       <div class="floorpage">
         <header class="fhead">
-          <a class="back" href="#tower">← Tower</a>
-          <div class="ft"><small class="eyebrow">${f.custom ? 'Your floor' : 'Floor ' + f.n + ' · Wing ' + f.w + ' · ' + esc(wing.level)}</small>
+          <a class="back" href="${f.lib ? '#pieces-w' + f.w : '#tower'}">← ${f.lib ? 'Pieces' : 'Tower'}</a>
+          <div class="ft"><small class="eyebrow">${f.custom ? 'Your floor' : f.lib ? 'Music room · Wing ' + f.w + ' · ' + esc(wing.level) : 'Floor ' + f.n + ' · Wing ' + f.w + ' · ' + esc(wing.level)}</small>
           <h1>${esc(f.title)}</h1><p>${esc(f.piece.title)} — ${esc(f.piece.by || '')} <span class="muted">· ${esc(f.piece.src || '')}</span></p></div>
-          <div class="fst">${stars(s.stars || 0)}<small>${cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
+          <div class="fst">${stars(s.stars || 0)}<small>${f.lib ? (cleared(f) ? 'In your repertoire' : 'Optional · ★ adds it to your repertoire') : cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
           <nav class="tabs">${tabs.map((t, i) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}"><i>${i + 1}</i>${{ learn: 'Learn', check: 'Check', breakdown: 'Breakdown', practice: 'Practice' }[t]}${t === 'check' && s.quiz ? ' ✓' : ''}</button>`).join('')}</nav>
         </header>
         <div id="ftab"></div>
@@ -1864,11 +2535,12 @@ pre,.scroll{overflow-x:auto}
     if (!wasCleared && nowCleared) { xp += f.boss ? 80 : 40; s.review = { due: T.today(2), ivl: 2 }; }
     else if (s.review && s.review.due <= T.today() && r.full && acc >= 85) { s.review.ivl = Math.min(60, s.review.ivl * 2); s.review.due = T.today(s.review.ivl); xp += 10; T.toast('Review done — next in ' + s.review.ivl + ' days'); }
     T.day().runs++; T.save(); T.addXP(xp, r.mode === 'wait' ? 'wait-mode run' : 'play-along');
+    T.logRun({ k: r.mode, id: f.id, n: f.n, lib: !!f.lib, acc, tempo: r.tempo, full: !!(r.full && r.all), stars: s.stars || 0, earn });
     const worst = Object.entries(res.bars).sort((a, b) => b[1] - a[1])[0];
     const bl = mm => ((sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0 ? mm : mm + 1);
     const heat = Array.from({ length: sc.bars }, (_, i) => `<i title="Bar ${bl(i)}: ${res.bars[i] || 0}" style="--h:${Math.min(1, (res.bars[i] || 0) / 3)}" class="${i < r.from || i > r.to ? 'off' : ''}"></i>`).join('');
     const timing = res.deltas && res.deltas.length ? (() => { const m = res.deltas.reduce((a, b) => a + b, 0) / res.deltas.length; return Math.abs(m) < 0.03 ? 'Timing: right on the beat.' : m > 0 ? `Timing: you play about ${Math.round(m * 1000)} ms late on average.` : `Timing: you rush about ${Math.round(-m * 1000)} ms ahead.`; })() : '';
-    const nextF = T.FLOORS[f.n] ;
+    const nextF = f.lib || f.custom ? null : T.FLOORS[f.n];
     const have = s.stars || 0, why = (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="mbox card">
@@ -1877,21 +2549,50 @@ pre,.scroll{overflow-x:auto}
       ${stars(s.stars || 0)}
       <p>${r.mode === 'wait' ? `${res.correct} right notes, ${res.wrong} wrong.` : `${res.perfect} on the beat, ${res.good} a little off, ${res.missed} missed, ${res.wrong} extra.`} ${esc(timing)}</p>
       ${why ? `<p class="muted">${esc(why)}</p>` : ''}
-      ${!wasCleared && nowCleared ? `<p class="win">Floor cleared${nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.'}</p>` : ''}
+      ${!wasCleared && nowCleared ? `<p class="win">${f.lib || f.custom ? 'Learned — ' + esc(f.title) + ' is now in your repertoire.' : 'Floor cleared' + (nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.')}</p>` : ''}
       <div class="heat" aria-label="Mistakes per bar">${heat}</div><small class="muted">Mistakes per bar</small>
       <div class="row">
         <button class="btn ghost" data-a="again">Again</button>
         ${worst ? `<button class="btn ghost" data-a="loop">Loop bar ${bl(+worst[0])}</button>` : ''}
-        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : '<button class="btn primary" data-a="close">Close</button>'}
+        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : f.lib && nowCleared ? '<button class="btn primary" data-a="room">More pieces →</button>' : '<button class="btn primary" data-a="close">Close</button>'}
       </div></div>`;
     document.body.appendChild(m);
     m.onclick = e => {
       const a = e.target.dataset && e.target.dataset.a; if (!a && e.target !== m) return;
       m.remove();
       if (a === 'next') location.hash = 'floor-' + nextF.n;
+      else if (a === 'room') location.hash = 'pieces-w' + f.w;
       else if (a === 'loop') { T.pendingLoop = { a: +worst[0], b: Math.min(sc.bars - 1, +worst[0] + 1) }; route(); location.hash = 'floor-' + f.n + '-practice'; }
       else if (a === 'again') { /* stay */ }
     };
+  }
+
+  function statsView() { reset(); if (T.statsView) { const r = T.statsView(app()); if (r) cleanup = r; } }
+
+  // ================= PIECES (music rooms) =================
+  function piecesView(arg) {
+    reset();
+    const lib = libFloors(), wFocus = /^w\d$/.test(arg || '') ? +arg.slice(1) : 0;
+    const learned = lib.filter(cleared).length, open = lib.filter(unlocked).length;
+    const NAMES = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Bm: 'B minor', Gm: 'G minor', Am: 'A minor', Em: 'E minor' };
+    const sec = T.WINGS.map(wg => {
+      const room = lib.filter(f => f.w === wg.n); if (!room.length) return '';
+      const op = wingOpen(wg.n);
+      return `<section class="roomsec ${op ? '' : 'locked'}" id="room-w${wg.n}">
+        <header><div><small class="eyebrow">Wing ${wg.n} · ${esc(wg.level)}</small><h2>${esc(wg.name)}</h2></div><span class="muted">${op ? room.filter(cleared).length + ' / ' + room.length + ' learned' : LOCK + ' Opens when you reach Wing ' + wg.n}</span></header>
+        <div class="piecegrid">${room.map(f => { const p = f.piece, st = S.floors[f.id] || {}; const bars = (p.voices[0].m.match(/\|/g) || []).length;
+          return `<a class="card piece ${op ? '' : 'locked'} ${cleared(f) ? 'done' : ''}" ${op ? `href="#floor-${f.n}"` : 'aria-disabled="true"'}>
+            <b>${esc(p.title)}</b><small>${esc(p.by)}</small>
+            <span class="pmeta"><i>${esc(NAMES[p.K] || p.K)}</i><i>${esc(p.M)}</i><i>${bars} bars</i>${p.src && p.src.startsWith('Mutopia') ? '<i title="' + esc(p.src) + '">Original score</i>' : ''}</span>
+            <span class="pst">${op ? stars(st.stars || 0) : LOCK}</span></a>`; }).join('')}</div></section>`;
+    }).join('');
+    app().innerHTML = `<div class="page pieces">
+      <h1>Pieces</h1><p class="lede">More music for every level of the tower. Pieces are optional: each one earns stars and XP, and every piece you play at ★ joins your repertoire. Practise them exactly like a floor — breakdown, wait mode, play-along.</p>
+      <div class="kpis inline"><div><b>${lib.length}</b><span>pieces</span></div><div><b>${open}</b><span>open now</span></div><div><b>${learned}</b><span>learned</span></div></div>
+      ${sec}
+      <p class="muted small credits">Pieces marked “Original score” are the composer’s own notes, converted from engravings by the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> volunteers (public domain / CC licences — each piece lists its source). The others are simple arrangements of public-domain tunes.</p>
+    </div>`;
+    if (wFocus) { const el = $('#room-w' + wFocus); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); }
   }
 
   // ================= DRILLS =================
@@ -1899,12 +2600,18 @@ pre,.scroll{overflow-x:auto}
     reset();
     const list = [['rush', 'Note Rush', 'A note appears — play it. 60 seconds. Trains reading, especially treble clef.'], ['ear', 'Interval Ear', 'Hear two notes, name the distance. 10 rounds.'], ['chord', 'Chord Builder', 'See a chord name, play it in any position. 10 rounds.'], ['rhythm', 'Rhythm Tap', 'Read a one-bar rhythm and tap it (space, a key, or the pad).']];
     if (!which) {
-      app().innerHTML = `<div class="page"><h1>Drills</h1><p class="lede">Short, focused games for the skills that take longest: reading notes, hearing intervals, finding chords, keeping time.</p>
+      const rs = T.runnerSummary ? T.runnerSummary() : null, cs = T.climbSummary ? T.climbSummary() : null;
+      app().innerHTML = `<div class="page"><h1>Games</h1><p class="lede">Play with the skills that take longest: reading notes fast, playing scales cleanly, hearing intervals, finding chords, keeping time.</p>
+      <div class="gamegrid">
+        <a class="card game feat runner-card" href="#runner"><small class="eyebrow">Sight-reading arcade</small><h2>Staff Runner</h2><p>Notes race along the staff toward the gate. Play each one before it gets there. Ten levels from C position to key signatures.</p><small class="muted">${rs ? esc(rs) : 'New'}</small><span class="gart" aria-hidden="true"><i></i><i></i><i></i><b></b></span></a>
+        <a class="card game feat climb-card" href="#climb"><small class="eyebrow">Technique game</small><h2>Scale Climb</h2><p>Scales, arpeggios and chords in every key. Climb the mountain note by note, collect medals around the circle of fifths.</p><small class="muted">${cs ? esc(cs) : ''}</small></a>
+      </div>
+      <h2 class="sech">Quick drills</h2>
       <div class="drillgrid">${list.map(([k, t, d]) => `<a class="card drill" href="#drill-${k}"><h2>${t}</h2><p>${d}</p><small class="muted">${S.drills[k] ? 'Best: ' + S.drills[k] : 'Not played yet'}</small></a>`).join('')}</div></div>`;
       return;
     }
     const item = list.find(x => x[0] === which); if (!item) { location.hash = 'drills'; return; }
-    app().innerHTML = `<div class="page"><a class="back" href="#drills">← Drills</a><h1>${item[1]}</h1><p class="lede">${item[2]}</p><div id="drill"></div></div>`;
+    app().innerHTML = `<div class="page"><a class="back" href="#drills">← Games</a><h1>${item[1]}</h1><p class="lede">${item[2]}</p><div id="drill"></div></div>`;
     ({ rush: rushDrill, ear: earDrill, chord: chordDrill, rhythm: rhythmDrill })[which]($('#drill'));
   }
   const best = (k, v) => { const b = parseFloat(S.drills[k]) || 0; if (v > b) { S.drills[k] = v; T.save(); return true; } return false; };
@@ -2064,6 +2771,7 @@ pre,.scroll{overflow-x:auto}
         <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
         <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
         <label class="fld chk"><input type="checkbox" id="sall" ${st.allClimbs ? 'checked' : ''}> Scale Climb: unlock every exercise now (otherwise they open as you climb the tower)</label>
+        <label class="fld chk"><input type="checkbox" id="spall" ${st.allPieces ? 'checked' : ''}> Pieces and Staff Runner: open everything now (otherwise they open wing by wing, level by level)</label>
       </section>
       <section class="card"><h2>Your floors</h2><p class="muted">Paste ABC notation — for example from the sheet-music-breakdown skill, abcnotation.com or Mutopia — to practise any public-domain piece with wait mode and highlighting. Use voice 1 for the right hand and voice 2 for the left.</p>
         <input id="ctitle" placeholder="Title" class="inp"><textarea id="cabc" class="inp" rows="7" placeholder="X:1&#10;M:4/4&#10;L:1/4&#10;Q:1/4=80&#10;K:C&#10;V:1 clef=treble&#10;V:2 clef=bass&#10;[V:1] C D E F | G4 |]&#10;[V:2] C,4 | G,4 |]"></textarea>
@@ -2089,6 +2797,7 @@ pre,.scroll{overflow-x:auto}
     $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
     $('#slab').onchange = e => { st.labels = e.target.checked; T.save(); };
     $('#sall').onchange = e => { st.allClimbs = e.target.checked; T.save(); };
+    $('#spall').onchange = e => { st.allPieces = e.target.checked; T.save(); };
     $$('.choice button').forEach(b => b.onclick = async () => { st.input = b.dataset.v; T.save(); $$('.choice button').forEach(x => x.classList.toggle('on', x === b)); if (st.input === 'mic') await I.startMic(); else if (I.mic) I.stopMic(); if (st.input === 'midi') await I.startMidi(); settingsView(); });
     $('#smic').onclick = async () => { if (I.mic) I.stopMic(); else { await I.startMic(); st.input = 'mic'; T.save(); } settingsView(); };
     $('#smidi').onclick = async () => { const ok = await I.startMidi(); $('#smidis').textContent = ok ? (I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'MIDI ready — no device found. Plug in and turn on the piano.') : 'This browser has no Web MIDI (use Chrome or Edge).'; };
@@ -2153,7 +2862,7 @@ pre,.scroll{overflow-x:auto}
     const first = async () => { window.removeEventListener('pointerdown', first, true); T.audio(); if (S.settings.input === 'mic' && S.onboarded && !I.mic) await I.startMic(); };
     window.addEventListener('pointerdown', first, true);
   }
-  T.route = route; T.analyze = analyze; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
+  T.route = route; T.analyze = analyze; T.cleared = cleared; T.wingOpen = wingOpen; T.libFloors = libFloors; T.starsHtml = stars; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
@@ -2309,6 +3018,8 @@ pre,.scroll{overflow-x:auto}
 
   // ---------- view ----------
   let sel = null;
+  T.climbSummary = () => { const b = Object.values(C().best), m = b.filter(x => x.medal).length, g = b.filter(x => x.medal >= 3).length; return m ? m + ' medal' + (m > 1 ? 's' : '') + (g ? ' · ' + g + ' gold' : '') : null; };
+  T.climbBest = () => C().best;
   T.climbView = el => {
     const c = C(), cat = catalogue();
     if (!sel) sel = c.last || { type: 'penta', key: 'C', qual: 'maj', hands: 'R', oct: 1, mode: 'climb', hints: true };
@@ -2472,6 +3183,7 @@ pre,.scroll{overflow-x:auto}
       const ui = () => { $('#gscore').textContent = st.score; $('#gcombo').textContent = '×' + st.combo; hearts(st.hearts); };
       const xOf = i => geo.sw * (i + 0.5) + (geo.sw - 3) / 2;
       const hit = (i, quality) => {
+        if (steps[i]) steps[i].notes.forEach(n => T.noteStat(n.midi, !(st.bad && st.bad[i])));
         st.streak++; st.combo = Math.min(5, 1 + Math.floor(st.streak / 4)); st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.score += Math.round((quality === 'good' ? 60 : 100) * st.combo * (sel.hints ? 1 : 1.25));
         sc.unmark('n-cur'); sc.mark(steps[i].notes, 'n-ok');
@@ -2480,6 +3192,7 @@ pre,.scroll{overflow-x:auto}
         ui();
       };
       const miss = (i, why) => {
+        (st.bad = st.bad || {})[i] = true;
         st.wrong++; st.hearts--; st.streak = 0; st.combo = 1;
         draw(Math.max(-1, i - 1), i, i - 1 >= 0 ? i - 1 : -1); pop(why, 'bad', i);
         const stage = $('.stage'); stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake');
@@ -2515,6 +3228,7 @@ pre,.scroll{overflow-x:auto}
         if (ok && sel.daily && !c.daily[T.today()]) { c.daily[T.today()] = true; xp *= 2; dailyNow = true; if (Object.keys(c.daily).length >= 7) award('daily7'); }
         c.last = Object.assign({}, sel, { daily: false }); sel.daily = false;
         T.day().runs++; T.day().min += ((performance.now() - game.started) / 60000); T.save(); T.addXP(xp, dailyNow ? 'daily climb ×2' : 'Scale Climb');
+        T.logRun({ k: tempo ? 'tempo' : 'climb', id: route.id, key: route.key, qual: route.qual, type: route.type, hands: route.hands, medal, ok: !!ok, acc: n ? Math.round(100 * Math.max(0, n - st.wrong) / n) : 0, bpm: tempo ? bpm : 0 });
         if (ok) { const k = cv.width / (svg.viewBox.baseVal.width || 800); for (let j = 0; j < 4; j++) setTimeout(() => burst(geo.W * (0.2 + 0.2 * j) / 1, 40, 30, ['#c4993c', '#e24a3f', '#40c487', '#78a8ff', '#fffdf7']), j * 120); if (I.status() !== 'mic') { const t = T.audio().currentTime + 0.05; [0, 4, 7, 12].forEach((d, j) => T.playNote(steps[0].notes[0].midi + d, t + j * 0.09, 0.3, 0.45)); } }
         const m = document.createElement('div'); m.className = 'modal';
         m.innerHTML = `<div class="mbox card"><small class="eyebrow">${esc(route.title)}</small>
@@ -2589,6 +3303,509 @@ pre,.scroll{overflow-x:auto}
     const old = game.stop; game.stop = s => { window.removeEventListener('resize', onR); old(s); };
   }
   T.makeRoute = makeRoute; T.climbCatalogue = catalogue;
+})();
+
+</script>
+<script>/* runner.js */
+/* Tonleiter — Staff Runner: a sight-reading arcade.
+   Notes glide along the staff toward the gate. Play each one before it arrives. */
+(function () {
+  'use strict';
+  const T = window.Tonleiter, S = T.S, I = T.Input, $ = T.$, $$ = T.$$, esc = T.esc;
+  const LET = 'CDEFGAB', SEMI = [0, 2, 4, 5, 7, 9, 11];
+  const KEYSIG = { C: {}, G: { F: 1 }, D: { F: 1, C: 1 }, F: { B: -1 }, Bb: { B: -1, E: -1 } };
+  const KEYNAME = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Bb: 'B♭ major' };
+
+  // lo / hi are diatonic positions: octave * 7 + letter index (C4 = 28)
+  const dpos = (L, o) => o * 7 + LET.indexOf(L);
+  const LEVELS = [
+    { id: 'c-treble', name: 'C position · treble', clef: 'treble', lo: dpos('C', 4), hi: dpos('G', 4), v: [4, 6.5], blurb: 'Middle C up to G — the five notes of your first floors.' },
+    { id: 'treble', name: 'Treble staff', clef: 'treble', lo: dpos('E', 4), hi: dpos('F', 5), v: [4.5, 7.5], blurb: 'Lines E G B D F, spaces F A C E.' },
+    { id: 'treble-ledger', name: 'Treble · ledger lines', clef: 'treble', lo: dpos('G', 3), hi: dpos('C', 6), v: [4.5, 7.5], blurb: 'Above and below the staff: count from middle C and high C.' },
+    { id: 'c-bass', name: 'C position · bass', clef: 'bass', lo: dpos('C', 3), hi: dpos('G', 3), v: [4, 6.5], blurb: 'Left-hand C position: C3 to G3.' },
+    { id: 'bass', name: 'Bass staff', clef: 'bass', lo: dpos('G', 2), hi: dpos('A', 3), v: [4.5, 7.5], blurb: 'Lines G B D F A, spaces A C E G.' },
+    { id: 'bass-ledger', name: 'Bass · ledger lines', clef: 'bass', lo: dpos('C', 2), hi: dpos('E', 4), v: [4.5, 7.5], blurb: 'Deep notes and the bridge up to middle C.' },
+    { id: 'grand', name: 'Grand staff', clef: 'grand', lo: dpos('C', 2), hi: dpos('C', 6), v: [4.5, 8], blurb: 'Both clefs at once — watch which staff each note is on.' },
+    { id: 'keys-sharp', name: 'Sharp keys: G and D major', clef: 'grand', lo: dpos('D', 3), hi: dpos('A', 5), keys: ['G', 'D'], v: [4.5, 7.5], blurb: 'F♯ (and C♯ in D major) come from the key signature — no sign next to the note.' },
+    { id: 'keys-flat', name: 'Flat keys: F and B♭ major', clef: 'grand', lo: dpos('D', 3), hi: dpos('A', 5), keys: ['F', 'Bb'], v: [4.5, 7.5], blurb: 'B♭ (and E♭ in B♭ major) come from the key signature.' },
+    { id: 'accidentals', name: 'Sharps, flats and naturals', clef: 'grand', lo: dpos('D', 3), hi: dpos('A', 5), acc: true, v: [4, 7], blurb: 'Every note may carry its own ♯ or ♭ — read the sign first.' }
+  ];
+  const TOTAL = 24, GAP = 9, HEARTS = 3;
+  const R = () => S.runner || (S.runner = { best: {}, speed: 1 });
+  const open = i => i === 0 || i === 3 || !!S.settings.allPieces || ((R().best[LEVELS[i - 1].id] || {}).stars || 0) >= 1;
+  const midiOf = (L, o, a) => 12 * (o + 1) + SEMI[LET.indexOf(L)] + a;
+  const NAMES = n => n.L + (n.a === 1 ? '♯' : n.a === -1 ? '♭' : '') + n.o;
+
+  function weakNotes() {
+    const notes = T.log().notes, out = [];
+    for (const [m, [h, x]] of Object.entries(notes)) { const t = h + x; if (t >= 3 && x > 0) out.push({ m: +m, rate: x / t, t }); }
+    out.sort((a, b) => b.rate - a.rate || b.t - a.t);
+    return out.slice(0, 8);
+  }
+  T.weakNotes = weakNotes;
+
+  // ---------- note pool ----------
+  function pool(lv, key, weak) {
+    const out = [];
+    if (weak) {
+      for (const w of weak) { const pc = w.m % 12, o = Math.floor(w.m / 12) - 1; const sharp = { 1: ['C', 1], 3: ['E', -1], 6: ['F', 1], 8: ['A', -1], 10: ['B', -1] }[pc]; const L = sharp ? sharp[0] : LET[SEMI.indexOf(pc)]; out.push({ L, o, a: sharp ? sharp[1] : 0, show: !!sharp }); }
+      return out;
+    }
+    const ks = KEYSIG[key || 'C'];
+    for (let d = lv.lo; d <= lv.hi; d++) {
+      const L = LET[d % 7], o = Math.floor(d / 7);
+      if (lv.acc) {
+        out.push({ L, o, a: 0, show: false });
+        if (!'EB'.includes(L)) out.push({ L, o, a: 1, show: true });
+        if (!'CF'.includes(L)) out.push({ L, o, a: -1, show: true });
+      } else out.push({ L, o, a: ks[L] || 0, show: false });
+    }
+    return out;
+  }
+
+  // ---------- staff background (clefs and key signatures drawn by abcjs) ----------
+  function background(clef, key) {
+    const div = document.createElement('div'); div.style.cssText = 'position:absolute;left:-9999px;top:0;width:800px'; document.body.appendChild(div);
+    const k = key || 'C';
+    const abc = clef === 'grand' ? `X:1\nM:none\nL:1/4\n%%score {1 2}\nK:${k}\nV:1 clef=treble\nV:2 clef=bass\n[V:1] x4 |]\n[V:2] x4 |]\n` : `X:1\nM:none\nL:1/4\nK:${k} clef=${clef}\nx4 |]\n`;
+    ABCJS.renderAbc(div, abc, { add_classes: true, staffwidth: 600, paddingtop: 0, paddingbottom: 0, paddingleft: 0, paddingright: 0, foregroundColor: '#1b1814' });
+    const svg = div.querySelector('svg');
+    const staffs = [...svg.querySelectorAll('g.abcjs-staff')].map(g => { const b = g.getBBox(); return { top: b.y, sp: b.height / 4 }; });
+    let right = 0;
+    const extras = [...svg.querySelectorAll('.abcjs-clef, .abcjs-key-signature, .abcjs-brace')].map(e => { const b = e.getBBox(); right = Math.max(right, b.x + b.width); return e.outerHTML; }).join('');
+    div.remove();
+    return { staffs, extras, right };
+  }
+
+  // ---------- level select ----------
+  function menu(el) {
+    const r = R(), weak = weakNotes();
+    el.innerHTML = `<div class="page runnerpage">
+      <a class="back" href="#drills">← Games</a>
+      <h1>Staff Runner</h1>
+      <p class="lede">Notes glide along the staff toward the gate. Play each note before it reaches the gate — the earlier you read it, the more points. Three misses and the run is over.</p>
+      <div class="rlevels">${LEVELS.map((lv, i) => { const b = r.best[lv.id] || {}, op = open(i);
+        return `<a class="card rlevel ${op ? '' : 'locked'} ${b.stars ? 'done' : ''}" ${op ? `href="#runner-${lv.id}"` : 'aria-disabled="true"'}>
+          <span class="rnum">${i + 1}</span><span class="rmain"><b>${esc(lv.name)}</b><small>${esc(lv.blurb)}</small></span>
+          <span class="rbest">${op ? T.starsHtml(b.stars || 0) + (b.score ? `<small>${b.score} pts</small>` : '') : '<small>Earn ★ on level ' + i + '</small>'}</span></a>`; }).join('')}
+        <a class="card rlevel weak ${weak.length >= 3 ? '' : 'locked'}" ${weak.length >= 3 ? 'href="#runner-weak"' : 'aria-disabled="true"'}>
+          <span class="rnum">★</span><span class="rmain"><b>Your weakest notes</b><small>${weak.length >= 3 ? 'Built from your practice: ' + weak.map(w => T.name(w.m)).join(', ') : 'Opens once the app has seen a few of your mistakes (play some floors or levels first).'}</small></span>
+          <span class="rbest">${(r.best.weak || {}).score ? `<small>${r.best.weak.score} pts</small>` : ''}</span></a>
+      </div>
+      <div class="card rset"><label class="fld">Speed <select id="rspeed"><option value="0.7">Relaxed</option><option value="1">Normal</option><option value="1.3">Fast</option></select></label>
+      <small class="muted">Play with your piano (mic or MIDI), the computer keys (A W S E D F T G Y H U J K, Z/X = octave) or tap the keyboard on screen. With the microphone, “any octave” counts if lenient mode is on in Settings.</small></div>
+    </div>`;
+    $('#rspeed').value = String(r.speed || 1);
+    $('#rspeed').onchange = e => { r.speed = +e.target.value; T.save(); };
+    return null;
+  }
+
+  // ---------- the game ----------
+  function play(el, id) {
+    const weak = id === 'weak' ? weakNotes() : null;
+    const idx = LEVELS.findIndex(l => l.id === id);
+    if (!weak && (idx < 0 || !open(idx))) { location.hash = 'runner'; return null; }
+    if (weak && weak.length < 3) { location.hash = 'runner'; return null; }
+    const lv = weak ? { id: 'weak', name: 'Your weakest notes', clef: 'grand', v: [4, 6.5] } : LEVELS[idx];
+    const speedK = R().speed || 1;
+    let key = lv.keys ? lv.keys[0] : 'C';
+    el.innerHTML = `<div class="page runnerpage play">
+      <div class="rhead"><a class="back" href="#runner">← Levels</a><div><small class="eyebrow">Staff Runner · ${weak ? 'practice' : 'level ' + (idx + 1)}</small><h1>${esc(lv.name)}</h1></div>
+        <div class="rhud"><span class="hearts" id="rhearts"></span><span class="rscore"><b id="rpts">0</b><small>points</small></span><span class="rcombo" id="rcombo">×1</span></div></div>
+      <div class="rprog"><i id="rbar"></i></div>
+      <div class="rstage" id="rstage"><svg id="rsvg" role="img" aria-label="Staff with moving notes"></svg><div class="rcall" id="rcall" aria-live="polite"></div></div>
+      <div class="rfoot"><span id="rkey" class="muted"></span><button class="btn primary" id="rgo">Start</button></div>
+      <div class="kbwrap"><div id="rkb"></div></div>
+    </div>`;
+    const svg = $('#rsvg'), call = $('#rcall');
+    const span = weak ? weak.map(w => w.m) : [midiOf(LET[lv.lo % 7], Math.floor(lv.lo / 7), 0), midiOf(LET[lv.hi % 7], Math.floor(lv.hi / 7), 0)];
+    let kLo = 12 * Math.floor((Math.min(...span) - 1) / 12), kHi = 12 * Math.ceil((Math.max(...span) + 2) / 12);
+    while (kHi - kLo < 24) { if (lv.clef === 'bass' ? kLo > 36 : kHi >= 96) kLo -= 12; else kHi += 12; }
+    const kb = new T.Piano($('#rkb'), kLo, kHi, {});
+    let bg, W = 460, scaleW = 1, H, gateX, spawnX, notes = [], st = null, raf = 0, off = null, lastT = 0, poolNotes;
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+    function setup() {
+      const pxw = ($('#rstage') && $('#rstage').clientWidth) || 900;
+      W = Math.round(Math.min(460, Math.max(240, pxw / 1.7))); scaleW = W / 460;
+      bg = background(lv.clef, key);
+      const sp = bg.staffs[0].sp;
+      poolNotes = pool(lv, key, weak);
+      const ys = poolNotes.map(n => yOf(n, staffFor(n)));
+      const top = Math.min(bg.staffs[0].top - 2.6 * sp, Math.min(...ys) - 2.2 * sp), bottom = Math.max(bg.staffs[bg.staffs.length - 1].top + 6.6 * sp, Math.max(...ys) + 2.2 * sp);
+      H = bottom - top;
+      svg.setAttribute('viewBox', `0 ${top} ${W} ${H}`);
+      svg.innerHTML = '';
+      const g0 = mk('g', { class: 'rbg' }, svg);
+      for (const s of bg.staffs) for (let i = 0; i < 5; i++) mk('line', { x1: 2, x2: W - 2, y1: s.top + i * s.sp, y2: s.top + i * s.sp, class: 'sline' }, g0);
+      g0.insertAdjacentHTML('beforeend', bg.extras);
+      gateX = bg.right + 16; spawnX = W + 12;
+      const y0 = top + sp, y1 = bottom - sp;
+      mk('rect', { x: gateX - 2, y: y0, width: 4, height: y1 - y0, rx: 2, class: 'gate' }, svg);
+      mk('rect', { x: gateX + 2, y: y0, width: 22, height: y1 - y0, class: 'gateglow' }, svg);
+      svg.appendChild(mk('g', { id: 'rnotes' }));
+      $('#rkey').textContent = lv.keys || lv.acc ? (lv.acc ? 'No key signature — read every ♯ and ♭.' : 'Key: ' + KEYNAME[key]) : '';
+    }
+
+    function staffFor(n) {
+      if (lv.clef !== 'grand') return bg.staffs[0];
+      const d = dpos(n.L, n.o);
+      return d >= dpos('C', 4) + (n.pref || 0) ? bg.staffs[0] : bg.staffs[1];
+    }
+    function yOf(n, s) { // diatonic distance from the staff's top line (treble F5, bass A3)
+      const topD = s === bg.staffs[0] && lv.clef !== 'bass' ? dpos('F', 5) : dpos('A', 3);
+      return s.top + (topD - dpos(n.L, n.o)) * s.sp / 2;
+    }
+    function draw(n) {
+      const s = staffFor(n), sp = s.sp, y = yOf(n, s), g = mk('g', { class: 'rnote' });
+      const steps = Math.round((y - s.top) / (sp / 2));
+      const led = k => mk('line', { x1: -7.5, x2: 7.5, y1: s.top + k * sp / 2, y2: s.top + k * sp / 2, class: 'ledger' }, g);
+      if (steps <= -2) for (let k = -2; k >= steps; k -= 2) led(k);
+      if (steps >= 10) for (let k = 10; k <= steps; k += 2) led(k);
+      mk('ellipse', { cx: 0, cy: y, rx: sp * 0.62, ry: sp * 0.46, transform: `rotate(-20 0 ${y})`, class: 'head' }, g);
+      const up = steps > 4;
+      mk('line', up ? { x1: sp * 0.56, x2: sp * 0.56, y1: y - 0.5, y2: y - 3.4 * sp, class: 'stem' } : { x1: -sp * 0.56, x2: -sp * 0.56, y1: y + 0.5, y2: y + 3.4 * sp, class: 'stem' }, g);
+      if (n.show) { const t = mk('text', { x: -sp * 1.55, y: y + sp * (n.a === -1 ? 0.45 : 0.55), class: 'acc', 'font-size': sp * 2.4 }, g); t.textContent = n.a === 1 ? '♯' : n.a === -1 ? '♭' : '♮'; }
+      $('#rnotes').appendChild(g);
+      n.el = g; n.y = y;
+    }
+    function pick() {
+      let n, tries = 0;
+      do { const p = poolNotes[Math.floor(Math.random() * poolNotes.length)]; n = Object.assign({}, p); tries++; } while (st.prev && n.L === st.prev.L && n.o === st.prev.o && n.a === st.prev.a && tries < 12);
+      n.midi = midiOf(n.L, n.o, n.a); n.x = spawnX; n.born = performance.now(); n.state = 'live';
+      if (lv.clef === 'grand' && dpos(n.L, n.o) === dpos('C', 4)) n.pref = Math.random() < 0.5 ? 0 : 1;
+      st.prev = n; st.spawned++;
+      draw(n); notes.push(n);
+    }
+    const target = () => notes.find(n => n.state === 'live');
+    function hud() {
+      if (!$('#rpts')) return;
+      const st = this_st();
+      $('#rpts').textContent = st.score;
+      $('#rcombo').textContent = '×' + mult(); $('#rcombo').classList.toggle('hot', mult() > 1);
+      $('#rhearts').innerHTML = Array.from({ length: HEARTS }, (_, i) => `<i class="${i < st.hearts ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3 1.6-1.8 3.1-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></i>`).join('');
+      $('#rbar').style.width = (100 * st.done / TOTAL) + '%';
+    }
+    const this_st = () => st || { score: 0, combo: 0, hearts: HEARTS, done: 0 };
+    const mult = () => Math.min(5, 1 + Math.floor(this_st().combo / 5));
+    function say(txt, cls) { call.textContent = txt; call.className = 'rcall show ' + (cls || ''); clearTimeout(say.t); say.t = setTimeout(() => call.classList.remove('show'), 900); }
+    function expectNext() { const t = target(); I.expect(t ? [t.midi] : []); if (t) t.tShown = t.tShown || performance.now(); }
+
+    function hit(n) {
+      n.state = 'hit'; st.done++;
+      if (!n.bad) st.first++;
+      T.noteStat(n.midi, !n.bad);
+      const frac = Math.max(0, Math.min(1, (n.x - gateX) / (spawnX - gateX)));
+      st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo);
+      const pts = Math.round((10 + 20 * frac) * mult()); st.score += pts;
+      st.react.push(performance.now() - (n.tShown || n.born));
+      n.el.classList.add('hit');
+      const fx = mk('g', { class: 'burst', transform: `translate(${n.x} 0)` }, $('#rnotes'));
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; mk('circle', { cx: Math.cos(a) * 2, cy: n.y + Math.sin(a) * 2, r: 1.6, style: `--dx:${Math.cos(a) * 14}px;--dy:${Math.sin(a) * 14}px` }, fx); }
+      const lab = mk('text', { x: 0, y: n.y - 10, class: 'pts' }, fx); lab.textContent = '+' + pts;
+      setTimeout(() => { fx.remove(); n.el.remove(); }, 650);
+      if (frac > 0.55) say('Sharp eyes!', 'good'); else if (st.combo && st.combo % 10 === 0) say('Combo ' + st.combo + '!', 'good');
+      if (st.done === Math.round(TOTAL / 3) || st.done === Math.round(TOTAL * 2 / 3)) setTimeout(() => say('Faster!', 'warn'), 400);
+      hud(); expectNext();
+      if (st.done >= TOTAL) finish();
+    }
+    function miss(n) {
+      n.state = 'miss'; st.done++; st.hearts--; st.combo = 0;
+      if (!n.bad) T.noteStat(n.midi, false);
+      n.el.classList.add('miss');
+      const lab = mk('text', { x: 0, y: n.y - 12, class: 'name' }, n.el); lab.textContent = NAMES(n);
+      say('That was ' + NAMES(n), 'bad'); T.click(T.audio().currentTime + 0.01, true);
+      setTimeout(() => n.el.remove(), 1100);
+      hud(); expectNext();
+      if (st.hearts <= 0 || st.done >= TOTAL) finish();
+    }
+
+    function loop(t) {
+      if (!st || st.over) return;
+      const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+      const sp = bg.staffs[0].sp;
+      const v = (lv.v[0] + (lv.v[1] - lv.v[0]) * (st.done / TOTAL)) * sp * speedK * scaleW;
+      for (const n of notes) if (n.state === 'live' || n.state === 'hit') { n.x -= v * dt; if (n.state === 'live') n.el.setAttribute('transform', `translate(${n.x.toFixed(2)} 0)`); }
+      const t0 = target();
+      if (t0 && t0.x <= gateX) miss(t0);
+      const last = notes[notes.length - 1];
+      if (st.spawned < TOTAL && (!last || last.x < spawnX - GAP * sp * scaleW)) pick();
+      if (!target() && st.spawned < TOTAL) { /* keep the stream flowing */ }
+      notes = notes.filter(n => n.state === 'live' || (n.state !== 'gone' && n.x > -40));
+      if (!st.over) raf = requestAnimationFrame(loop);
+    }
+
+    function start() {
+      if (st && !st.over) return;
+      if (lv.keys) { key = lv.keys[Math.floor(Math.random() * lv.keys.length)]; }
+      setup();
+      notes = []; st = { score: 0, combo: 0, bestCombo: 0, hearts: HEARTS, done: 0, first: 0, spawned: 0, react: [], over: false, t0: performance.now() };
+      hud(); $('#rgo').textContent = 'Stop'; $('#rgo').classList.add('stop');
+      T.audio();
+      let c = 3; const ctx = T.audio();
+      const count = () => { if (!st || st.over) return; if (c > 0) { say(String(c), 'count'); T.click(ctx.currentTime + 0.01, c === 3); c--; setTimeout(count, 650); } else { say('Go!', 'good'); lastT = performance.now(); pick(); expectNext(); raf = requestAnimationFrame(loop); } };
+      count();
+    }
+    function stop() { if (st) st.over = true; cancelAnimationFrame(raf); I.expect([]); $('#rgo') && ($('#rgo').textContent = 'Start', $('#rgo').classList.remove('stop')); }
+    function finish() {
+      if (!st || st.over) return;
+      stop();
+      const acc = st.done ? Math.round(100 * st.first / st.done) : 0;
+      const survived = st.hearts > 0 && st.done >= TOTAL;
+      const stars = !survived ? 0 : acc >= 95 && st.hearts === HEARTS ? 3 : acc >= 85 ? 2 : 1;
+      const avg = st.react.length ? Math.round(st.react.reduce((a, b) => a + b, 0) / st.react.length) : 0;
+      const r = R(), b = r.best[lv.id] || {}, rec = st.score > (b.score || 0);
+      r.best[lv.id] = { score: Math.max(st.score, b.score || 0), stars: Math.max(stars, b.stars || 0), acc: Math.max(acc, b.acc || 0) };
+      const xp = 4 + Math.round(st.first / 2) + stars * 5;
+      T.day().min += (performance.now() - st.t0) / 60000; T.day().runs++; T.save();
+      T.addXP(xp, 'Staff Runner');
+      T.logRun({ k: 'runner', id: lv.id, acc, score: st.score, stars, notes: st.done, react: avg });
+      const unlockedNext = !weak && stars >= 1 && idx < LEVELS.length - 1 && !(b.stars >= 1);
+      const m = document.createElement('div'); m.className = 'modal';
+      m.innerHTML = `<div class="mbox card runres">
+        <small class="eyebrow">${survived ? 'Run complete' : 'Out of hearts'}</small>
+        <div class="big">${st.score}<span> points</span></div>
+        ${T.starsHtml(stars)}
+        <p>${st.first} of ${st.done} notes read right first time (${acc}%). Best combo ${st.bestCombo}.${avg ? ' Average ' + (avg / 1000).toFixed(1) + ' s per note.' : ''}</p>
+        ${rec ? '<p class="win">New best score!</p>' : ''}
+        ${unlockedNext ? `<p class="win">Level ${idx + 2} is open: ${esc(LEVELS[idx + 1].name)}.</p>` : ''}
+        <p class="muted small">${stars < 1 ? '★ = finish all 24 notes with a heart left.' : stars < 2 ? '★★ = 85 % right first time.' : stars < 3 ? '★★★ = 95 % right first time and no hearts lost.' : 'Three stars — top marks.'}</p>
+        <div class="row"><button class="btn ghost" data-a="again">Again</button><button class="btn ghost" data-a="levels">Levels</button>${!weak && stars >= 1 && idx < LEVELS.length - 1 ? `<button class="btn primary" data-a="next">Level ${idx + 2} →</button>` : ''}</div></div>`;
+      document.body.appendChild(m);
+      m.onclick = e => {
+        const a = e.target.dataset && e.target.dataset.a; if (!a && e.target !== m) return;
+        m.remove();
+        if (a === 'again') start(); else if (a === 'levels') location.hash = 'runner'; else if (a === 'next') location.hash = 'runner-' + LEVELS[idx + 1].id;
+      };
+    }
+
+    off = I.on(ev => {
+      if (!st || st.over) return;
+      const n = target(); if (!n) return;
+      const ok = ev.midi === n.midi || (ev.src === 'mic' && S.settings.lenient && (ev.midi - n.midi) % 12 === 0);
+      if (ok) { kb.flash(ev.midi, 'ok'); hit(n); return; }
+      if (ev.src === 'mic' && (ev.s || 1) < 0.5) return;
+      kb.flash(ev.midi, 'bad');
+      if (!n.bad) { n.bad = true; T.noteStat(n.midi, false); }
+      st.combo = 0; hud(); n.el.classList.remove('shake'); void n.el.getBBox(); n.el.classList.add('shake');
+      say('Not ' + T.name(ev.midi).replace(/\d+$/, '') + ' — look again', 'bad');
+    });
+    $('#rgo').onclick = () => { if (st && !st.over) { stop(); say('Stopped'); } else start(); };
+    const keyStart = e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); $('#rgo').click(); } };
+    window.addEventListener('keydown', keyStart);
+    setup(); hud();
+    say('Press Start or Space', '');
+    T._runner = { target: () => { const t = st && !st.over && target(); return t ? t.midi : null; }, state: () => st };
+    return () => { stop(); if (off) off(); window.removeEventListener('keydown', keyStart); st = null; };
+  }
+
+  T.runnerView = (el, arg) => arg ? play(el, arg) : menu(el);
+  T.runnerSummary = () => { const b = R().best, done = LEVELS.filter(l => (b[l.id] || {}).stars >= 1).length; return done ? done + ' of ' + LEVELS.length + ' levels cleared' : null; };
+  T.RUNNER_LEVELS = LEVELS;
+})();
+
+</script>
+<script>/* stats.js */
+/* Tonleiter — Stats: practice time, accuracy trend, weakest notes, keys, tower progress. */
+(function () {
+  'use strict';
+  const T = window.Tonleiter, S = T.S, $ = T.$, $$ = T.$$, esc = T.esc;
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmtMin = m => m >= 60 ? Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min' : Math.round(m) + ' min';
+  const dayLabel = (iso, long) => { const d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString(undefined, long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' }); };
+  const isoOff = off => T.today(off);
+  const pc = 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' ');
+  const noteName = m => pc[m % 12] + (Math.floor(m / 12) - 1);
+
+  // one shared tooltip
+  let tip;
+  function showTip(html, x, y) {
+    if (!tip) { tip = document.createElement('div'); tip.className = 'ttip'; tip.setAttribute('role', 'status'); document.body.appendChild(tip); }
+    tip.innerHTML = html; tip.style.display = 'block';
+    const r = tip.getBoundingClientRect(), vw = innerWidth;
+    tip.style.left = Math.max(8, Math.min(vw - r.width - 8, x - r.width / 2)) + 'px';
+    tip.style.top = Math.max(8, y - r.height - 12) + scrollY + 'px';
+  }
+  const hideTip = () => { if (tip) tip.style.display = 'none'; };
+  function hover(el, html) {
+    const at = e => { const b = el.getBoundingClientRect(); showTip(html, e && e.clientX != null ? e.clientX : b.left + b.width / 2, b.top); };
+    el.addEventListener('pointerenter', at); el.addEventListener('pointermove', at); el.addEventListener('pointerleave', hideTip);
+    el.addEventListener('focus', () => at()); el.addEventListener('blur', hideTip);
+  }
+  const svgEl = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const text = (p, x, y, s, cls, anchor) => { const t = svgEl('text', { x, y, class: cls || 'tick', 'text-anchor': anchor || 'middle' }, p); t.textContent = s; return t; };
+  const niceMax = v => { const steps = [10, 15, 20, 30, 40, 60, 90, 120, 180, 240]; return steps.find(s => s >= v) || Math.ceil(v / 60) * 60; };
+  // column with a rounded data end and a square baseline
+  const colPath = (x, y, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+
+  // ---------- data ----------
+  function data() {
+    const L = T.log(), days = S.days || {};
+    const totalMin = Object.values(days).reduce((a, d) => a + (d.min || 0), 0);
+    const nDays = Object.values(days).filter(d => (d.min || 0) > 0.2 || (d.runs || 0) > 0).length;
+    let best = 0, run = 0; const ds = Object.keys(days).sort();
+    for (let i = 0; i < ds.length; i++) { const prev = i && new Date(ds[i] + 'T12:00:00') - new Date(ds[i - 1] + 'T12:00:00') <= 864e5 * 1.1; run = prev ? run + 1 : 1; best = Math.max(best, run); }
+    const floorsCleared = T.FLOORS.filter(f => T.cleared(f)).length;
+    const lib = T.libFloors ? T.libFloors() : [], learned = lib.filter(f => T.cleared(f)).length;
+    const climb = T.climbBest ? T.climbBest() : {}, medals = Object.values(climb).filter(b => b.medal).length;
+    const notesRead = Object.values(L.notes).reduce((a, [h, x]) => a + h + x, 0);
+    return { L, days, totalMin, nDays, best, floorsCleared, lib, learned, climb, medals, notesRead };
+  }
+
+  // ---------- chart 1: practice minutes per day ----------
+  function minutesChart(host, D) {
+    const N = 30, W = Math.max(300, host.clientWidth || 720), H = 230, m = { l: 36, r: 8, t: 22, b: 30 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const rows = Array.from({ length: N }, (_, i) => { const iso = isoOff(i - N + 1), d = D.days[iso] || {}; return { iso, min: Math.round((d.min || 0) * 10) / 10, runs: d.runs || 0 }; });
+    const goal = 15, ymax = niceMax(Math.max(goal + 5, ...rows.map(r => r.min)));
+    const y = v => m.t + ph - v / ymax * ph, slot = pw / N, bw = Math.min(24, slot * 0.64);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Practice minutes per day, last 30 days' });
+    for (const v of [0, ymax / 2, ymax]) { svgEl('line', { x1: m.l, x2: m.l + pw, y1: y(v), y2: y(v), class: 'grid' }, svg); text(svg, m.l - 8, y(v) + 4, Math.round(v), 'tick', 'end'); }
+    rows.forEach((r, i) => {
+      const x = m.l + i * slot + (slot - bw) / 2;
+      if (r.min > 0) svgEl('path', { d: colPath(x, y(r.min), bw, y(0) - y(r.min), 4), class: 'bar time' + (r.min >= goal ? '' : ' under') }, svg);
+      const hit = svgEl('rect', { x: m.l + i * slot, y: m.t, width: slot, height: ph, class: 'hit', tabindex: 0, 'aria-label': `${dayLabel(r.iso, true)}: ${r.min} minutes` }, svg);
+      hover(hit, `<b>${r.min ? fmtMin(r.min) : 'No practice'}</b><span>${esc(dayLabel(r.iso, true))}${r.runs ? ' · ' + r.runs + ' run' + (r.runs > 1 ? 's' : '') : ''}</span>`);
+      if ((W > 520 ? i % 7 === 2 : i % 14 === 2) || i === N - 1) text(svg, m.l + i * slot + slot / 2, H - 10, i === N - 1 ? 'Today' : dayLabel(r.iso), 'tick');
+    });
+    svgEl('line', { x1: m.l, x2: m.l + pw, y1: y(goal), y2: y(goal), class: 'ref' }, svg);
+    text(svg, m.l + pw, y(goal) - 6, 'Goal ' + goal + ' min', 'reflab', 'end');
+    host.appendChild(svg);
+    const week = rows.slice(-7).reduce((a, r) => a + r.min, 0), active = rows.filter(r => r.min > 0).length;
+    return { rows, week, active, table: `<table class="dtable"><thead><tr><th>Day</th><th>Minutes</th><th>Runs</th></tr></thead><tbody>${rows.slice().reverse().filter(r => r.min || r.runs).map(r => `<tr><td>${esc(dayLabel(r.iso, true))}</td><td>${r.min}</td><td>${r.runs}</td></tr>`).join('') || '<tr><td colspan="3">No practice logged yet.</td></tr>'}</tbody></table>` };
+  }
+
+  // ---------- chart 2: accuracy of recent floor and piece runs ----------
+  function accuracyChart(host, D) {
+    const all = D.L.runs.filter(r => r.k === 'wait' || r.k === 'play').slice(-40);
+    if (all.length < 2) { host.innerHTML = '<p class="empty">Finish a couple of wait-mode or play-along runs and your accuracy trend shows up here.</p>'; return { table: '' }; }
+    const W = Math.max(300, host.clientWidth || 720), H = 250, m = { l: 44, r: W < 520 ? 10 : 100, t: 16, b: 30 }, pw = W - m.l - m.r, ph = H - m.t - m.b, n = all.length;
+    const x = i => m.l + (n === 1 ? pw / 2 : i / (n - 1) * pw), y = v => m.t + ph - v / 100 * ph;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Accuracy of recent runs' });
+    for (const v of [0, 50, 100]) { svgEl('line', { x1: m.l, x2: m.l + pw, y1: y(v), y2: y(v), class: 'grid' }, svg); text(svg, m.l - 8, y(v) + 4, v + '%', 'tick', 'end'); }
+    svgEl('line', { x1: m.l, x2: m.l + pw, y1: y(85), y2: y(85), class: 'ref' }, svg);
+    text(svg, m.l + 6, y(85) - 6, 'Wait mode ★ at 85 %', 'reflab', 'start');
+    const title = r => { const f = r.lib ? (T.LIBRARY || []).find(p => p.id === r.id) : T.FLOORS.find(x => x.id === r.id); return f ? (r.lib ? f.title : 'Floor ' + f.n + ' · ' + f.piece.title) : 'Your floor'; };
+    const series = [['wait', 'Wait mode'], ['play', 'Play-along']];
+    const ends = [];
+    for (const [k, lab] of series) {
+      const pts = all.map((r, i) => r.k === k ? [x(i), y(r.acc), r] : null).filter(Boolean);
+      if (!pts.length) continue;
+      if (pts.length > 1) svgEl('path', { d: 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L'), class: 'line ' + k }, svg);
+      for (const p of pts) svgEl('circle', { cx: p[0], cy: p[1], r: 4, class: 'dot ' + k }, svg);
+      const last = pts[pts.length - 1]; ends.push({ k, lab, x: last[0], y: last[1], v: last[2].acc });
+    }
+    if (W >= 520 && (ends.length === 1 || (ends.length === 2 && Math.abs(ends[0].y - ends[1].y) > 14))) for (const e of ends) text(svg, m.l + pw + 10, e.y + 4, e.lab.split(' ')[0] + ' ' + e.v + '%', 'endlab', 'start');
+    // crosshair + tooltip
+    const cross = svgEl('line', { x1: 0, x2: 0, y1: m.t, y2: m.t + ph, class: 'cross', visibility: 'hidden' }, svg);
+    const hit = svgEl('rect', { x: m.l - 10, y: m.t, width: pw + 20, height: ph, class: 'hit', tabindex: 0, 'aria-label': 'Accuracy chart: use the table below for every value' }, svg);
+    const at = e => {
+      const b = svg.getBoundingClientRect(), sx = (e.clientX - b.left) / b.width * W;
+      const i = Math.max(0, Math.min(n - 1, Math.round((sx - m.l) / pw * (n - 1)))), r = all[i];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      showTip(`<b>${r.acc}%</b><span><i class="lk ${r.k}"></i>${r.k === 'wait' ? 'Wait mode' : 'Play-along at ' + Math.round((r.tempo || 1) * 100) + '%'}</span><span>${esc(title(r))}</span><span class="muted">${esc(dayLabel(r.d || isoOff(0), true))}${r.full ? '' : ' · part of the piece'}</span>`, b.left + x(i) / W * b.width, b.top + y(r.acc) / H * b.height);
+    };
+    hit.addEventListener('pointermove', at); hit.addEventListener('pointerenter', at);
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+    host.appendChild(svg);
+    return { table: `<table class="dtable"><thead><tr><th>Date</th><th>Piece</th><th>Mode</th><th>Accuracy</th></tr></thead><tbody>${all.slice().reverse().map(r => `<tr><td>${esc(dayLabel(r.d || isoOff(0)))}</td><td>${esc(title(r))}</td><td>${r.k === 'wait' ? 'Wait' : 'Play-along ' + Math.round((r.tempo || 1) * 100) + '%'}</td><td>${r.acc}%</td></tr>`).join('')}</tbody></table>` };
+  }
+
+  // ---------- chart 3: weakest notes on a keyboard strip ----------
+  const SEQ = ['seq0', 'seq1', 'seq2', 'seq3', 'seq4'];
+  const step = rate => rate < 0.08 ? 0 : rate < 0.2 ? 1 : rate < 0.35 ? 2 : rate < 0.5 ? 3 : 4;
+  function notesChart(host, D) {
+    const stats = Object.entries(D.L.notes).map(([m, [h, x]]) => ({ m: +m, h, x, t: h + x, rate: x / Math.max(1, h + x) })).filter(s => s.t > 0);
+    const known = stats.filter(s => s.t >= 3);
+    if (!known.length) { host.innerHTML = '<p class="empty">The app counts every note you play right or wrong the first time. After a few runs, the notes that trip you up light up here.</p>'; return { weak: [], table: '' }; }
+    let lo = Math.min(48, ...stats.map(s => s.m)), hi = Math.max(84, ...stats.map(s => s.m));
+    lo -= lo % 12; hi = hi + (11 - hi % 12);
+    const by = new Map(stats.map(s => [s.m, s]));
+    const whites = []; for (let k = lo; k <= hi; k++) if (!T.isBlack(k)) whites.push(k);
+    const W = Math.max(300, host.clientWidth || 720), kw = W / whites.length, kh = Math.min(96, Math.max(60, kw * 4)), H = kh + 26;
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart keys', role: 'img', 'aria-label': 'Keyboard coloured by how often each note was missed' });
+    const cell = (k, xx, w, h, black) => {
+      const s = by.get(k), enough = s && s.t >= 3;
+      const r = svgEl('rect', { x: xx + 1, y: 1, width: w - 2, height: h, rx: 3, class: 'kcell' + (black ? ' blk' : '') + (enough ? ' ' + SEQ[step(s.rate)] : s ? ' few' : ''), tabindex: s ? 0 : -1 }, svg);
+      if (s) hover(r, `<b>${Math.round(s.rate * 100)}% missed</b><span>${noteName(k)} · ${s.h} of ${s.t} right first time</span>${enough ? '' : '<span class="muted">Not enough tries yet</span>'}`);
+      return r;
+    };
+    whites.forEach((k, i) => { cell(k, i * kw, kw, kh, false); if (k % 12 === 0) text(svg, i * kw + kw / 2, H - 8, 'C' + (k / 12 - 1), 'tick'); });
+    whites.forEach((k, i) => { if (k + 1 <= hi && T.isBlack(k + 1)) cell(k + 1, (i + 1) * kw - kw * 0.32, kw * 0.64, kh * 0.6, true); });
+    host.appendChild(svg);
+    const weak = known.filter(s => s.x > 0).sort((a, b) => b.rate - a.rate || b.t - a.t).slice(0, 5);
+    return { weak, table: `<table class="dtable"><thead><tr><th>Note</th><th>Right first time</th><th>Missed</th></tr></thead><tbody>${stats.sort((a, b) => a.m - b.m).map(s => `<tr><td>${noteName(s.m)}</td><td>${s.h} of ${s.t}</td><td>${Math.round(s.rate * 100)}%</td></tr>`).join('')}</tbody></table>` };
+  }
+
+  // ---------- keys from Scale Climb ----------
+  const CIRCLE = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'];
+  const KN = k => k.replace('#', '♯').replace(/^([A-G])b/, '$1♭');
+  function keysTable(D) {
+    const per = {};
+    for (const [id, b] of Object.entries(D.climb)) { const [type, key, qual] = id.split('-'); const p = per[key] || (per[key] = { maj: 0, min: 0, n: 0, gold: 0 }); p.n++; if (qual === 'maj') p.maj = Math.max(p.maj, b.medal || 0); else p.min = Math.max(p.min, b.medal || 0); if (b.medal >= 3) p.gold++; }
+    const runs = D.L.runs.filter(r => r.k === 'climb' || r.k === 'tempo');
+    for (const r of runs) { const p = per[r.key] || (per[r.key] = { maj: 0, min: 0, n: 0, gold: 0 }); p.runs = (p.runs || 0) + 1; p.acc = (p.acc || 0) + (r.acc || 0); }
+    const keys = CIRCLE.filter(k => per[k]);
+    if (!keys.length) return '<p class="empty">Play Scale Climb and every key you practise appears here with its best medal.</p>';
+    const MED = ['—', 'Bronze', 'Silver', 'Gold'];
+    const rows = keys.map(k => { const p = per[k]; return { k, p, score: p.maj + p.min + (p.runs ? p.acc / p.runs / 100 : 0) }; }).sort((a, b) => a.score - b.score);
+    return `<table class="dtable keyt"><thead><tr><th>Key</th><th>Major</th><th>Minor</th><th>Climbs</th><th>Avg. accuracy</th></tr></thead><tbody>${rows.map(({ k, p }) => `<tr><td><b>${KN(k)}</b></td><td><i class="md m${p.maj}"></i>${MED[p.maj]}</td><td><i class="md m${p.min}"></i>${MED[p.min]}</td><td>${p.runs || 0}</td><td>${p.runs ? Math.round(p.acc / p.runs) + '%' : '—'}</td></tr>`).join('')}</tbody></table><p class="muted small">Sorted weakest first — the top rows are the keys to climb next.</p>`;
+  }
+
+  // ---------- tower meters ----------
+  function towerMeters(D) {
+    return T.WINGS.map(wg => {
+      const fl = T.FLOORS.filter(f => f.w === wg.n), c = fl.filter(f => T.cleared(f)).length;
+      const room = D.lib.filter(f => f.w === wg.n), lc = room.filter(f => T.cleared(f)).length;
+      return `<div class="meterrow"><span><b>Wing ${wg.n}</b> ${esc(wg.name)}</span><span class="meter" role="img" aria-label="${c} of ${fl.length} floors cleared"><i style="width:${100 * c / fl.length}%"></i></span><span class="mv">${c}/${fl.length}</span><span class="mv muted">${room.length ? lc + '/' + room.length + ' pieces' : ''}</span></div>`;
+    }).join('');
+  }
+
+  function activity(D) {
+    const runs = D.L.runs.slice(-12).reverse();
+    if (!runs.length) return '<p class="empty">Nothing here yet — your runs, climbs and games will be listed here.</p>';
+    const what = r => {
+      if (r.k === 'wait' || r.k === 'play') { const f = r.lib ? (T.LIBRARY || []).find(p => p.id === r.id) : T.FLOORS.find(x => x.id === r.id); return [(f ? (r.lib ? f.title : 'Floor ' + f.n + ' · ' + f.piece.title) : 'Your floor'), (r.k === 'wait' ? 'Wait mode ' : 'Play-along ') + r.acc + '%' + (r.earn ? ' · ' + '★'.repeat(r.earn) : '')]; }
+      if (r.k === 'climb' || r.k === 'tempo') return ['Scale Climb · ' + KN(r.key || '') + ' ' + (r.type || ''), (r.ok ? (['finished', 'bronze', 'silver', 'gold'][r.medal || 0]) : 'slipped') + (r.bpm ? ' at ' + r.bpm + ' bpm' : '')];
+      if (r.k === 'runner') { const lv = (T.RUNNER_LEVELS || []).find(l => l.id === r.id); return ['Staff Runner · ' + (lv ? lv.name : 'weakest notes'), r.score + ' points · ' + r.acc + '%' + (r.stars ? ' · ' + '★'.repeat(r.stars) : '')]; }
+      return [r.k, ''];
+    };
+    return `<table class="dtable"><tbody>${runs.map(r => { const [a, b] = what(r); return `<tr><td class="muted">${esc(dayLabel(r.d || isoOff(0)))}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`; }).join('')}</tbody></table>`;
+  }
+
+  T.statsView = el => {
+    const D = data();
+    el.innerHTML = `<div class="page statspage">
+      <h1>Stats</h1><p class="lede">What your practice adds up to — and where to aim next.</p>
+      <div class="tiles">
+        <div class="tile"><span>Practice time</span><b>${fmtMin(D.totalMin)}</b><small>${D.nDays} day${D.nDays === 1 ? '' : 's'} practised</small></div>
+        <div class="tile"><span>Streak</span><b>${T.streak()} day${T.streak() === 1 ? '' : 's'}</b><small>Best ${D.best}</small></div>
+        <div class="tile"><span>Floors cleared</span><b>${D.floorsCleared} / ${T.FLOORS.length}</b><small>${D.learned} piece${D.learned === 1 ? '' : 's'} learned</small></div>
+        <div class="tile"><span>Notes played</span><b>${D.notesRead.toLocaleString()}</b><small>${D.medals} Scale Climb medal${D.medals === 1 ? '' : 's'}</small></div>
+      </div>
+      <section class="card chartcard"><header><h2>Practice time</h2><small class="muted" id="minsub"></small></header><div id="cmin"></div><details><summary>Table</summary><div id="tmin"></div></details></section>
+      <section class="card chartcard"><header><h2>Accuracy, recent runs</h2><span class="legend2"><span><i class="lk wait"></i>Wait mode</span><span><i class="lk play"></i>Play-along</span></span></header><div id="cacc"></div><details><summary>Table</summary><div id="tacc"></div></details></section>
+      <section class="card chartcard"><header><h2>Notes that trip you up</h2><span class="seqleg"><small>fewer misses</small>${SEQ.map(c => `<i class="${c}"></i>`).join('')}<small>more</small><i class="few"></i><small>not enough tries</small></span></header><div id="cnotes"></div><div id="weaklist"></div><details><summary>Table</summary><div id="tnotes"></div></details></section>
+      <div class="statgrid">
+        <section class="card"><h2>Keys</h2>${keysTable(D)}</section>
+        <section class="card"><h2>Tower</h2><div class="meters">${towerMeters(D)}</div></section>
+      </div>
+      <section class="card"><h2>Recent activity</h2>${activity(D)}</section>
+    </div>`;
+    let c;
+    const charts = () => {
+      ['#cmin', '#cacc', '#cnotes'].forEach(q => { $(q).innerHTML = ''; });
+      const a = minutesChart($('#cmin'), D); $('#tmin').innerHTML = a.table;
+      $('#minsub').textContent = `Last 7 days: ${fmtMin(a.week)} · ${a.active} of the last 30 days practised`;
+      const b = accuracyChart($('#cacc'), D); $('#tacc').innerHTML = b.table || '<p class="muted">No runs yet.</p>';
+      c = notesChart($('#cnotes'), D); $('#tnotes').innerHTML = c.table || '<p class="muted">No notes yet.</p>';
+    };
+    charts();
+    let rt, lastW = innerWidth; const onR = () => { if (Math.abs(innerWidth - lastW) < 8) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if ($('#cmin')) charts(); }, 200); };
+    window.addEventListener('resize', onR);
+    if (c.weak.length) $('#weaklist').innerHTML = `<div class="weak"><span>Practise next:</span>${c.weak.map(s => `<b>${noteName(s.m)}</b>`).join('')}${c.weak.length >= 3 ? '<a class="btn primary sm" href="#runner-weak">Play them in Staff Runner →</a>' : ''}</div>`;
+    return () => { hideTip(); window.removeEventListener('resize', onR); };
+  };
 })();
 
 </script>

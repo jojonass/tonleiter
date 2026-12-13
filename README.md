@@ -16,6 +16,9 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
   - an automatic breakdown: hand positions and shifts, symbols, the hardest bars, practice chunks and a day-by-day plan;
   - **Listen**, **Wait mode** (the score waits for the right notes) and **Play-along** (timed, scored, tells you if you rush or drag).
 - **Scale Climb** — a game for technique: pentascales in all keys, major & minor scales (1–2 octaves, hands separate or together), arpeggios, triad inversions, I–IV–V7–I and the chromatic scale, all with correct fingering. Climb at your own speed or against a metronome that speeds up as you get cleaner. Combos, hearts, bronze/silver/gold medals, a circle-of-fifths medal wheel, badges and a daily key.
+- **Pieces — 25 more pieces, a music room for every wing.** Optional repertoire next to the tower: Bach, Schumann (Album for the Young), Burgmüller, Tchaikovsky, Clementi, Chopin, plus simple arrangements of folk songs and carols. Every piece gets the same breakdown, wait mode and play-along. 16 of them are the composers' own notes, converted from [Mutopia Project](https://www.mutopiaproject.org) engravings and checked note for note against the edition.
+- **Staff Runner** — a sight-reading arcade: notes glide along the staff toward a gate and you play each one before it arrives. Ten levels (treble, bass, ledger lines, grand staff, key signatures, accidentals) plus a level built from *your* weakest notes.
+- **Stats** — practice minutes per day, accuracy trend, the notes that trip you up (on a keyboard heat-strip), Scale Climb medals per key, tower progress and recent activity.
 - **Drills** — Note Rush (sight-reading), Interval Ear, Chord Builder, Rhythm Tap.
 - **Your own pieces** — paste ABC notation (or a floor pack from the sheet-music-breakdown skill) and get the breakdown, wait mode and highlighting for it.
 - XP, levels, streaks, a 15-minute daily plan and spaced review of cleared floors.
@@ -24,6 +27,8 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
 |---|---|
 | ![Tower](docs/tower.png) | ![Practice](docs/practice.png) |
 | ![Breakdown](docs/breakdown.png) | ![Scale Climb](docs/climb-page.png) |
+| ![Pieces](docs/pieces.png) | ![A piece in wait mode](docs/piece-practice.png) |
+| ![Staff Runner](docs/runner.png) | ![Stats (example data)](docs/stats.png) |
 
 ## How the listening works
 
@@ -34,7 +39,9 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
 
 ## The pieces
 
-All pieces are public domain (traditional tunes; Bach, Beethoven, Petzold, Pachelbel, Satie) or original études. Simplified bass lines are marked "arr.".
+All pieces are public domain (traditional tunes; Bach, Beethoven, Petzold, Pachelbel, Satie, Schumann, Burgmüller, Tchaikovsky, Clementi, Chopin, Grieg, Dvořák) or original études. Simplified arrangements are marked "arr.".
+
+The "Original score" pieces in the music rooms were converted from Mutopia Project engravings with `app-src/tools/mutopia` (LilyPond engraves each score and a small engraver dumps every printed note; a converter writes ABC per hand; a test renders every piece and compares each note's time, pitch and hand with the edition). Each piece names its edition, typesetter and licence. The converted note data in `app-src/src/library-data.js` is shared under CC BY-SA 4.0 where the edition is CC BY-SA.
 
 ## Build from source
 
@@ -43,6 +50,8 @@ cd app-src
 npm install          # abcjs
 python3 build.py     # → dist/tonleiter.html (single file) and site/ (installable web app)
 node test/detect.test.js   # listening-engine tests on synthetic piano audio
+python3 test/library-check.py   # every repertoire piece renders and matches its source edition note for note
+python3 test/e2e-new.py         # pieces, Staff Runner and Stats, driven end to end
 ```
 
 To publish a change: run `app-src/publish.sh` (builds and copies the site and `Tonleiter-offline.html` to the repo root), commit and push to `main`.
@@ -52,6 +61,7 @@ Installed copies pick up the new version the next time they're opened online.
 ## Credits
 
 - Sheet music rendering: [abcjs](https://github.com/paulrosen/abcjs) (MIT, see `THIRD_PARTY_abcjs_LICENSE.md`).
+- Repertoire engravings: the [Mutopia Project](https://www.mutopiaproject.org) volunteers — Allen Garvin, Philippe Hézaine, Bas Wassink, David McNamara, Rem Zolotykh, Brian D. Rude, jeff covey, Magnus Lewis-Smith and one anonymous typesetter (CC0 / CC BY-SA; see each piece).
 - Practice method: Duke, Simmons & Cash (2009) on accuracy in practice; Chang, *Fundamentals of Piano Practice*; Carter & Grahn (2016) on interleaving.
 
-MIT licensed.
+MIT licensed (code). Converted note data from CC BY-SA editions: CC BY-SA 4.0.

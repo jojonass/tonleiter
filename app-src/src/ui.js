@@ -5,15 +5,18 @@
   const app = () => $('#app');
   const STAR = '<svg viewBox="0 0 24 24" class="st"><path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>';
   const LOCK = '<svg viewBox="0 0 24 24" class="ic"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+  const NOTE = '<svg viewBox="0 0 24 24" class="ic"><path d="M9 3v11.3A3.5 3.5 0 1 0 11 17.5V8h7V3z"/></svg>';
   const FLAME = '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>';
   const stars = (n, max = 3) => '<span class="stars">' + Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">${STAR}</i>`).join('') + '</span>';
 
   // ---------- floors & progress ----------
   const customFloors = () => S.custom.map((c, i) => ({ id: c.id, n: 100 + i, w: 8, custom: true, title: c.title, piece: c.piece, concept: { bullets: c.notes || [] }, quiz: null, tips: c.tips || [] }));
-  const allFloors = () => T.FLOORS.concat(customFloors());
+  const libFloors = () => (T.LIBRARY || []).map(p => ({ id: p.id, n: p.n, w: p.w, lib: true, title: p.title, piece: p, concept: { bullets: [] }, quiz: null, tips: p.tips || [] }));
+  const allFloors = () => T.FLOORS.concat(customFloors(), libFloors());
   const need = f => f.boss ? 2 : 1;
-  const cleared = f => { const s = S.floors[f.id]; return !!(s && s.quiz && s.stars >= need(f)); };
-  const unlocked = f => f.custom || f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars));
+  const cleared = f => { const s = S.floors[f.id]; if (f.lib || f.custom) return !!(s && s.stars >= 1); return !!(s && s.quiz && s.stars >= need(f)); };
+  const unlocked = f => f.custom || (f.lib ? wingOpen(f.w) : (f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars))));
+  const wingOpen = w => !!S.settings.allPieces || unlocked(T.FLOORS.find(f => f.w === w));
   const current = () => T.FLOORS.find(f => !cleared(f)) || T.FLOORS[T.FLOORS.length - 1];
   const nCleared = () => T.FLOORS.filter(cleared).length;
   const totalStars = () => T.FLOORS.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0);
@@ -26,12 +29,13 @@
   const dueReviews = () => T.FLOORS.filter(f => { const s = S.floors[f.id]; return s && s.review && s.review.due <= T.today(); });
 
   // ---------- header ----------
+  const navOn = h => { const cur = location.hash.slice(1) || 'tower'; if (h === 'drills') return cur.startsWith('drill') || cur.startsWith('runner'); if (h === 'pieces') return cur.startsWith('pieces') || (/^floor-(\d+)/.test(cur) && +cur.match(/^floor-(\d+)/)[1] >= 200); if (h === 'tower') return cur === 'tower' || (cur.startsWith('floor-') && !navOn('pieces')); return cur.startsWith(h); };
   function header() {
     const r = rank(), st = T.streak(), inp = I.status();
     const lvl = Math.floor(S.xp / 250), pct = (S.xp % 250) / 2.5;
     $('#hdr').innerHTML = `
       <a class="brand" href="#tower"><svg viewBox="0 0 40 40" class="logo"><rect x="11" y="4" width="18" height="7" rx="1.5"/><rect x="9" y="12" width="22" height="7" rx="1.5"/><rect x="7" y="20" width="26" height="7" rx="1.5"/><rect x="5" y="28" width="30" height="8" rx="1.5"/><rect x="15" y="4" width="3" height="4"/><rect x="22" y="4" width="3" height="4"/><rect x="14" y="12" width="3" height="4"/><rect x="23" y="12" width="3" height="4"/></svg><span>Tonleiter</span></a>
-      <nav class="nav">${[['tower', 'Tower'], ['climb', 'Scale Climb'], ['drills', 'Drills'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${(location.hash.slice(1) || 'tower').startsWith(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
+      <nav class="nav">${[['tower', 'Tower'], ['pieces', 'Pieces'], ['climb', 'Scale Climb'], ['drills', 'Games'], ['stats', 'Stats'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${navOn(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
       <div class="hstats">
         <span class="chip" title="Rank">${esc(r.title)}</span>
         <span class="xp" title="${S.xp} XP · ${250 - S.xp % 250} to next level"><b>Lv ${lvl + 1}</b><span class="bar"><i style="width:${pct}%"></i></span></span>
@@ -53,6 +57,9 @@
     header(); window.scrollTo(0, 0);
     if (h.startsWith('floor-')) return floorView(h.slice(6));
     if (h === 'drills' || h.startsWith('drill-')) return drillsView(h.slice(6));
+    if (h.startsWith('pieces')) return piecesView(h.slice(7));
+    if (h === 'stats') return statsView();
+    if (h.startsWith('runner') && T.runnerView) { const r = T.runnerView(app(), h.slice(7)); if (r) cleanup = r; return; }
     if (h === 'climb' && T.climbView) { const r = T.climbView(app()); if (r) cleanup = r; return; }
     if (h === 'syllabus') return syllabusView();
     if (h === 'settings') return settingsView();
@@ -74,12 +81,14 @@
   function towerView() {
     const cur = current(), d = T.day(), r = rank();
     let tower = '';
-    const floors = allFloors();
+    const floors = T.FLOORS.concat(customFloors()), lib = libFloors();
     const wings = T.WINGS.concat(S.custom.length ? [{ n: 8, name: 'Your Floors', level: 'Your own sheets', blurb: 'Pieces you added (ABC from the sheet-music-breakdown skill).' }] : []);
     for (const wg of wings.slice().reverse()) {
       const fl = floors.filter(f => f.w === wg.n).reverse();
       const done = fl.filter(cleared).length;
       tower += `<div class="landing"><div><b>Wing ${wg.n <= 7 ? wg.n : '★'} · ${esc(wg.name)}</b><span>${esc(wg.level)}</span></div><em>${wg.n <= 7 ? done + '/' + fl.length : ''}</em></div>`;
+      const room = lib.filter(f => f.w === wg.n);
+      if (room.length) { const open = wingOpen(wg.n), got = room.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0); tower += `<a class="room ${open ? '' : 'locked'}" ${open ? `href="#pieces-w${wg.n}"` : 'aria-disabled="true"'}>${NOTE}<span><b>Music room</b> · ${room.length} piece${room.length > 1 ? 's' : ''}${open ? '' : ' · opens with this wing'}</span><em>${open ? stars(Math.min(3, Math.round(got / room.length)), 3) + `<small>${got}/${room.length * 3}</small>` : LOCK}</em></a>`; }
       for (const f of fl) {
         const s = S.floors[f.id] || {}, un = unlocked(f), cl = cleared(f), isCur = f === cur;
         tower += `<a class="floor ${cl ? 'done' : ''} ${un ? '' : 'locked'} ${isCur ? 'cur' : ''} ${f.boss ? 'boss' : ''}" ${un ? `href="#floor-${f.n}"` : 'aria-disabled="true"'} id="fl-${f.n}">
@@ -121,17 +130,17 @@
     const [nStr, tabArg] = arg.split('-');
     const n = +nStr, f = allFloors().find(x => x.n === n);
     if (!f) { location.hash = 'tower'; return; }
-    if (!unlocked(f)) { T.toast('Clear the floor below first.'); location.hash = 'tower'; return; }
+    if (!unlocked(f)) { T.toast(f.lib ? 'This piece opens when you reach Wing ' + f.w + '.' : 'Clear the floor below first.'); location.hash = f.lib ? 'pieces' : 'tower'; return; }
     const s = T.fs(f.id), wing = T.WINGS[f.w - 1];
-    const tabs = f.custom ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
-    let tab = tabs.includes(tabArg) ? tabArg : (f.custom ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
+    const tabs = f.custom || f.lib ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
+    let tab = tabs.includes(tabArg) ? tabArg : (f.custom || f.lib ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
     app().innerHTML = `
       <div class="floorpage">
         <header class="fhead">
-          <a class="back" href="#tower">← Tower</a>
-          <div class="ft"><small class="eyebrow">${f.custom ? 'Your floor' : 'Floor ' + f.n + ' · Wing ' + f.w + ' · ' + esc(wing.level)}</small>
+          <a class="back" href="${f.lib ? '#pieces-w' + f.w : '#tower'}">← ${f.lib ? 'Pieces' : 'Tower'}</a>
+          <div class="ft"><small class="eyebrow">${f.custom ? 'Your floor' : f.lib ? 'Music room · Wing ' + f.w + ' · ' + esc(wing.level) : 'Floor ' + f.n + ' · Wing ' + f.w + ' · ' + esc(wing.level)}</small>
           <h1>${esc(f.title)}</h1><p>${esc(f.piece.title)} — ${esc(f.piece.by || '')} <span class="muted">· ${esc(f.piece.src || '')}</span></p></div>
-          <div class="fst">${stars(s.stars || 0)}<small>${cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
+          <div class="fst">${stars(s.stars || 0)}<small>${f.lib ? (cleared(f) ? 'In your repertoire' : 'Optional · ★ adds it to your repertoire') : cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
           <nav class="tabs">${tabs.map((t, i) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}"><i>${i + 1}</i>${{ learn: 'Learn', check: 'Check', breakdown: 'Breakdown', practice: 'Practice' }[t]}${t === 'check' && s.quiz ? ' ✓' : ''}</button>`).join('')}</nav>
         </header>
         <div id="ftab"></div>
@@ -420,11 +429,12 @@
     if (!wasCleared && nowCleared) { xp += f.boss ? 80 : 40; s.review = { due: T.today(2), ivl: 2 }; }
     else if (s.review && s.review.due <= T.today() && r.full && acc >= 85) { s.review.ivl = Math.min(60, s.review.ivl * 2); s.review.due = T.today(s.review.ivl); xp += 10; T.toast('Review done — next in ' + s.review.ivl + ' days'); }
     T.day().runs++; T.save(); T.addXP(xp, r.mode === 'wait' ? 'wait-mode run' : 'play-along');
+    T.logRun({ k: r.mode, id: f.id, n: f.n, lib: !!f.lib, acc, tempo: r.tempo, full: !!(r.full && r.all), stars: s.stars || 0, earn });
     const worst = Object.entries(res.bars).sort((a, b) => b[1] - a[1])[0];
     const bl = mm => ((sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0 ? mm : mm + 1);
     const heat = Array.from({ length: sc.bars }, (_, i) => `<i title="Bar ${bl(i)}: ${res.bars[i] || 0}" style="--h:${Math.min(1, (res.bars[i] || 0) / 3)}" class="${i < r.from || i > r.to ? 'off' : ''}"></i>`).join('');
     const timing = res.deltas && res.deltas.length ? (() => { const m = res.deltas.reduce((a, b) => a + b, 0) / res.deltas.length; return Math.abs(m) < 0.03 ? 'Timing: right on the beat.' : m > 0 ? `Timing: you play about ${Math.round(m * 1000)} ms late on average.` : `Timing: you rush about ${Math.round(-m * 1000)} ms ahead.`; })() : '';
-    const nextF = T.FLOORS[f.n] ;
+    const nextF = f.lib || f.custom ? null : T.FLOORS[f.n];
     const have = s.stars || 0, why = (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="mbox card">
@@ -433,21 +443,50 @@
       ${stars(s.stars || 0)}
       <p>${r.mode === 'wait' ? `${res.correct} right notes, ${res.wrong} wrong.` : `${res.perfect} on the beat, ${res.good} a little off, ${res.missed} missed, ${res.wrong} extra.`} ${esc(timing)}</p>
       ${why ? `<p class="muted">${esc(why)}</p>` : ''}
-      ${!wasCleared && nowCleared ? `<p class="win">Floor cleared${nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.'}</p>` : ''}
+      ${!wasCleared && nowCleared ? `<p class="win">${f.lib || f.custom ? 'Learned — ' + esc(f.title) + ' is now in your repertoire.' : 'Floor cleared' + (nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.')}</p>` : ''}
       <div class="heat" aria-label="Mistakes per bar">${heat}</div><small class="muted">Mistakes per bar</small>
       <div class="row">
         <button class="btn ghost" data-a="again">Again</button>
         ${worst ? `<button class="btn ghost" data-a="loop">Loop bar ${bl(+worst[0])}</button>` : ''}
-        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : '<button class="btn primary" data-a="close">Close</button>'}
+        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : f.lib && nowCleared ? '<button class="btn primary" data-a="room">More pieces →</button>' : '<button class="btn primary" data-a="close">Close</button>'}
       </div></div>`;
     document.body.appendChild(m);
     m.onclick = e => {
       const a = e.target.dataset && e.target.dataset.a; if (!a && e.target !== m) return;
       m.remove();
       if (a === 'next') location.hash = 'floor-' + nextF.n;
+      else if (a === 'room') location.hash = 'pieces-w' + f.w;
       else if (a === 'loop') { T.pendingLoop = { a: +worst[0], b: Math.min(sc.bars - 1, +worst[0] + 1) }; route(); location.hash = 'floor-' + f.n + '-practice'; }
       else if (a === 'again') { /* stay */ }
     };
+  }
+
+  function statsView() { reset(); if (T.statsView) { const r = T.statsView(app()); if (r) cleanup = r; } }
+
+  // ================= PIECES (music rooms) =================
+  function piecesView(arg) {
+    reset();
+    const lib = libFloors(), wFocus = /^w\d$/.test(arg || '') ? +arg.slice(1) : 0;
+    const learned = lib.filter(cleared).length, open = lib.filter(unlocked).length;
+    const NAMES = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Bm: 'B minor', Gm: 'G minor', Am: 'A minor', Em: 'E minor' };
+    const sec = T.WINGS.map(wg => {
+      const room = lib.filter(f => f.w === wg.n); if (!room.length) return '';
+      const op = wingOpen(wg.n);
+      return `<section class="roomsec ${op ? '' : 'locked'}" id="room-w${wg.n}">
+        <header><div><small class="eyebrow">Wing ${wg.n} · ${esc(wg.level)}</small><h2>${esc(wg.name)}</h2></div><span class="muted">${op ? room.filter(cleared).length + ' / ' + room.length + ' learned' : LOCK + ' Opens when you reach Wing ' + wg.n}</span></header>
+        <div class="piecegrid">${room.map(f => { const p = f.piece, st = S.floors[f.id] || {}; const bars = (p.voices[0].m.match(/\|/g) || []).length;
+          return `<a class="card piece ${op ? '' : 'locked'} ${cleared(f) ? 'done' : ''}" ${op ? `href="#floor-${f.n}"` : 'aria-disabled="true"'}>
+            <b>${esc(p.title)}</b><small>${esc(p.by)}</small>
+            <span class="pmeta"><i>${esc(NAMES[p.K] || p.K)}</i><i>${esc(p.M)}</i><i>${bars} bars</i>${p.src && p.src.startsWith('Mutopia') ? '<i title="' + esc(p.src) + '">Original score</i>' : ''}</span>
+            <span class="pst">${op ? stars(st.stars || 0) : LOCK}</span></a>`; }).join('')}</div></section>`;
+    }).join('');
+    app().innerHTML = `<div class="page pieces">
+      <h1>Pieces</h1><p class="lede">More music for every level of the tower. Pieces are optional: each one earns stars and XP, and every piece you play at ★ joins your repertoire. Practise them exactly like a floor — breakdown, wait mode, play-along.</p>
+      <div class="kpis inline"><div><b>${lib.length}</b><span>pieces</span></div><div><b>${open}</b><span>open now</span></div><div><b>${learned}</b><span>learned</span></div></div>
+      ${sec}
+      <p class="muted small credits">Pieces marked “Original score” are the composer’s own notes, converted from engravings by the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> volunteers (public domain / CC licences — each piece lists its source). The others are simple arrangements of public-domain tunes.</p>
+    </div>`;
+    if (wFocus) { const el = $('#room-w' + wFocus); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); }
   }
 
   // ================= DRILLS =================
@@ -455,12 +494,18 @@
     reset();
     const list = [['rush', 'Note Rush', 'A note appears — play it. 60 seconds. Trains reading, especially treble clef.'], ['ear', 'Interval Ear', 'Hear two notes, name the distance. 10 rounds.'], ['chord', 'Chord Builder', 'See a chord name, play it in any position. 10 rounds.'], ['rhythm', 'Rhythm Tap', 'Read a one-bar rhythm and tap it (space, a key, or the pad).']];
     if (!which) {
-      app().innerHTML = `<div class="page"><h1>Drills</h1><p class="lede">Short, focused games for the skills that take longest: reading notes, hearing intervals, finding chords, keeping time.</p>
+      const rs = T.runnerSummary ? T.runnerSummary() : null, cs = T.climbSummary ? T.climbSummary() : null;
+      app().innerHTML = `<div class="page"><h1>Games</h1><p class="lede">Play with the skills that take longest: reading notes fast, playing scales cleanly, hearing intervals, finding chords, keeping time.</p>
+      <div class="gamegrid">
+        <a class="card game feat runner-card" href="#runner"><small class="eyebrow">Sight-reading arcade</small><h2>Staff Runner</h2><p>Notes race along the staff toward the gate. Play each one before it gets there. Ten levels from C position to key signatures.</p><small class="muted">${rs ? esc(rs) : 'New'}</small><span class="gart" aria-hidden="true"><i></i><i></i><i></i><b></b></span></a>
+        <a class="card game feat climb-card" href="#climb"><small class="eyebrow">Technique game</small><h2>Scale Climb</h2><p>Scales, arpeggios and chords in every key. Climb the mountain note by note, collect medals around the circle of fifths.</p><small class="muted">${cs ? esc(cs) : ''}</small></a>
+      </div>
+      <h2 class="sech">Quick drills</h2>
       <div class="drillgrid">${list.map(([k, t, d]) => `<a class="card drill" href="#drill-${k}"><h2>${t}</h2><p>${d}</p><small class="muted">${S.drills[k] ? 'Best: ' + S.drills[k] : 'Not played yet'}</small></a>`).join('')}</div></div>`;
       return;
     }
     const item = list.find(x => x[0] === which); if (!item) { location.hash = 'drills'; return; }
-    app().innerHTML = `<div class="page"><a class="back" href="#drills">← Drills</a><h1>${item[1]}</h1><p class="lede">${item[2]}</p><div id="drill"></div></div>`;
+    app().innerHTML = `<div class="page"><a class="back" href="#drills">← Games</a><h1>${item[1]}</h1><p class="lede">${item[2]}</p><div id="drill"></div></div>`;
     ({ rush: rushDrill, ear: earDrill, chord: chordDrill, rhythm: rhythmDrill })[which]($('#drill'));
   }
   const best = (k, v) => { const b = parseFloat(S.drills[k]) || 0; if (v > b) { S.drills[k] = v; T.save(); return true; } return false; };
@@ -620,6 +665,7 @@
         <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
         <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
         <label class="fld chk"><input type="checkbox" id="sall" ${st.allClimbs ? 'checked' : ''}> Scale Climb: unlock every exercise now (otherwise they open as you climb the tower)</label>
+        <label class="fld chk"><input type="checkbox" id="spall" ${st.allPieces ? 'checked' : ''}> Pieces and Staff Runner: open everything now (otherwise they open wing by wing, level by level)</label>
       </section>
       <section class="card"><h2>Your floors</h2><p class="muted">Paste ABC notation — for example from the sheet-music-breakdown skill, abcnotation.com or Mutopia — to practise any public-domain piece with wait mode and highlighting. Use voice 1 for the right hand and voice 2 for the left.</p>
         <input id="ctitle" placeholder="Title" class="inp"><textarea id="cabc" class="inp" rows="7" placeholder="X:1&#10;M:4/4&#10;L:1/4&#10;Q:1/4=80&#10;K:C&#10;V:1 clef=treble&#10;V:2 clef=bass&#10;[V:1] C D E F | G4 |]&#10;[V:2] C,4 | G,4 |]"></textarea>
@@ -645,6 +691,7 @@
     $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
     $('#slab').onchange = e => { st.labels = e.target.checked; T.save(); };
     $('#sall').onchange = e => { st.allClimbs = e.target.checked; T.save(); };
+    $('#spall').onchange = e => { st.allPieces = e.target.checked; T.save(); };
     $$('.choice button').forEach(b => b.onclick = async () => { st.input = b.dataset.v; T.save(); $$('.choice button').forEach(x => x.classList.toggle('on', x === b)); if (st.input === 'mic') await I.startMic(); else if (I.mic) I.stopMic(); if (st.input === 'midi') await I.startMidi(); settingsView(); });
     $('#smic').onclick = async () => { if (I.mic) I.stopMic(); else { await I.startMic(); st.input = 'mic'; T.save(); } settingsView(); };
     $('#smidi').onclick = async () => { const ok = await I.startMidi(); $('#smidis').textContent = ok ? (I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'MIDI ready — no device found. Plug in and turn on the piano.') : 'This browser has no Web MIDI (use Chrome or Edge).'; };
@@ -709,6 +756,6 @@
     const first = async () => { window.removeEventListener('pointerdown', first, true); T.audio(); if (S.settings.input === 'mic' && S.onboarded && !I.mic) await I.startMic(); };
     window.addEventListener('pointerdown', first, true);
   }
-  T.route = route; T.analyze = analyze; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
+  T.route = route; T.analyze = analyze; T.cleared = cleared; T.wingOpen = wingOpen; T.libFloors = libFloors; T.starsHtml = stars; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
