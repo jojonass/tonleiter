@@ -51,6 +51,8 @@ npm install          # abcjs
 python3 build.py     # → dist/tonleiter.html (single file) and site/ (installable web app)
 node test/detect.test.js   # listening-engine tests on synthetic piano audio
 python3 test/library-check.py   # every repertoire piece renders and matches its source edition note for note
+node test/quiz-check.js         # every quiz question is answerable from the Learn tabs so far
+python3 test/learn-check.py     # every Learn tab shows its labelled staffs
 python3 test/e2e-new.py         # pieces, Staff Runner and Stats, driven end to end
 ```
 

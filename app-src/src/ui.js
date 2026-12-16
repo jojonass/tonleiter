@@ -163,19 +163,56 @@
     div.remove();
   }
 
+  // A staff you can tap: every note plays and lights its key. Returns the abcjs visual object.
+  function tapStaff(el, abc, scale, onNote) {
+    const map = new Map();
+    let vo;
+    try {
+      vo = ABCJS.renderAbc(el, abc, { scale, add_classes: true, paddingtop: 6, paddingbottom: 22, staffwidth: Math.max(260, Math.min(900, (el.clientWidth || 520) - 20)), foregroundColor: '#1b1814', wrap: { minSpacing: 1.4, maxSpacing: 2.6, preferredMeasuresPerLine: 8 },
+        clickListener: e => { const ms = map.get(e.startChar); if (!ms) return; T.audio(); const t = T.audio().currentTime + 0.02; ms.forEach(m => T.playNote(m, t, 0.9, 0.7)); if (onNote) onNote(ms); } })[0];
+      vo.setUpAudio({}).tracks.forEach(tr => tr.forEach(e => { if (e.cmd === 'note') { const a = map.get(e.startChar) || []; a.push(e.pitch); map.set(e.startChar, a); } }));
+      el.classList.add('tap');
+    } catch (x) { el.textContent = ''; }
+    return vo;
+  }
+  // the distinct notes a piece uses, per hand, as labelled staffs
+  function pieceNotes(p) {
+    const div = document.createElement('div'); div.style.cssText = 'position:absolute;left:-9999px;width:900px'; document.body.appendChild(div);
+    const out = { R: new Set(), L: new Set() };
+    try {
+      const { abc, ranges } = T.buildAbc(p, { title: false });
+      const vo = ABCJS.renderAbc(div, abc, {})[0];
+      vo.setUpAudio({}).tracks.forEach(tr => tr.forEach(e => { if (e.cmd === 'note') out[T.handAt(ranges, e.startChar).hand].add(e.pitch); }));
+    } catch (x) { }
+    div.remove();
+    const flat = /b|^F$|^Dm$|^Gm$|^Cm$|^Fm$/.test(p.K || 'C');
+    const mk = (set, clef) => { const ms = [...set].sort((a, b) => a - b); if (!ms.length) return null;
+      const cl = clef === 'bass' && ms.every(m => m >= 57) ? 'treble' : clef;
+      return { ms, abc: `X:1\nL:1/4\nM:none\nK:C clef=${cl}\n${ms.map(m => T.abcPitch(m, flat) + '2').join(' ')} |]\nw: ${ms.map(m => T.pcName(m, flat)).join(' ')}` }; };
+    return { R: mk(out.R, 'treble'), L: mk(out.L, 'bass') };
+  }
+
   function learnTab(f, el, go) {
     reset();
     const c = f.concept || { bullets: [] };
+    const pn = pieceNotes(f.piece), all = [...(pn.R ? pn.R.ms : []), ...(pn.L ? pn.L.ms : [])];
     el.innerHTML = `<div class="learn">
       <section class="card concept"><h2>The idea</h2><ul class="bul">${c.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
-      ${c.staff ? `<div class="paper mini" id="lstaff"></div><button class="btn ghost" id="lplay">Hear it</button>` : ''}</section>
-      <section class="card"><h2>${c.kb ? 'On the keyboard' : 'Try it'}</h2><p class="muted">${c.kb ? 'Tap the keys. Numbers are finger numbers (' + (c.kb.hand === 'L' ? 'left' : 'right') + ' hand).' : 'Tap any key, or play your piano — the app hears you.'}</p>
+      ${c.staff ? `<h3 class="sub">On the staff</h3><div class="paper mini" id="lstaff"></div><div class="row"><button class="btn ghost" id="lplay">Hear it</button><small class="muted">Tap any note to hear it and see its key.</small></div>` : ''}</section>
+      <section class="card"><h2>${c.kb ? 'On the keyboard' : 'Try it'}</h2><p class="muted">${c.kb ? 'Tap the keys. Numbers are finger numbers (' + (c.kb.hand === 'L' ? 'left' : 'right') + ' hand).' : 'Marked keys = the notes in this floor’s piece. Tap any key, or play your piano — the app hears you.'}</p>
       <div class="kbwrap"><div id="lkb"></div></div><p class="heard" id="lheard">&nbsp;</p>
-      <button class="btn primary" id="lnext">Next: theory check →</button></section></div>`;
-    const kb = c.kb || { lo: 48, hi: 72, marks: [] };
-    const p = new T.Piano($('#lkb'), kb.lo, kb.hi, {});
+      <button class="btn primary" id="lnext">Next: theory check →</button></section></div>
+      ${all.length ? `<section class="card pnotes"><h2>Notes in this piece <small>${esc(f.piece.title)}</small></h2><p class="muted">Every note you will play, from low to high, with its name. Tap one to hear it.</p>
+        <div class="pngrid">${pn.R ? `<div><b>Right hand</b><div class="paper" id="lnr"></div></div>` : ''}${pn.L ? `<div><b>Left hand</b><div class="paper" id="lnl"></div></div>` : ''}</div></section>` : ''}`;
+    const lo = all.length ? Math.min(...all) : 48, hi = all.length ? Math.max(...all) : 72;
+    const kb = c.kb || { lo: Math.min(lo - 2, 48), hi: Math.max(hi + 2, 72), marks: all.map(m => [m, '']) };
+    let klo = Math.min(kb.lo, lo - 1), khi = Math.max(kb.hi, hi + 1); while (T.isBlack(klo)) klo--; while (T.isBlack(khi)) khi++;
+    const p = new T.Piano($('#lkb'), klo, khi, {});
     p.setHints(kb.marks.map(([m, fi]) => [m, fi || '']), 'hint');
-    if (c.staff) { miniStaff($('#lstaff'), c.staff); $('#lplay').onclick = () => playAbc(c.staff); }
+    const show = ms => { ms.forEach(m => p.flash(m, 'heard')); $('#lheard').textContent = ms.map(m => T.name(m)).join(' + '); };
+    if (c.staff) { tapStaff($('#lstaff'), c.staff, 1.25, show); $('#lplay').onclick = () => playAbc(c.staff); }
+    if (pn.R) tapStaff($('#lnr'), pn.R.abc, 1, show);
+    if (pn.L) tapStaff($('#lnl'), pn.L.abc, 1, show);
     const off = I.on(ev => { $('#lheard').textContent = 'Heard: ' + T.name(ev.midi); p.flash(ev.midi, 'heard'); });
     cleanup = off;
     $('#lnext').onclick = () => go('check');
