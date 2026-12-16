@@ -12,7 +12,7 @@
     { n: 4, name: 'Scales & Keys', level: 'RCM Level 2 · ABRSM Grade 1–2', blurb: 'Thumb-under scales, key signatures, minor keys, modes, circle of fifths.' },
     { n: 5, name: 'Hand Independence', level: 'RCM Level 3 · ABRSM Grade 2', blurb: 'Alberti bass, 16ths, triplets, syncopation, 6/8, canons.' },
     { n: 6, name: 'Colour & Pedal', level: 'RCM Level 4 · ABRSM Grade 3', blurb: 'Inversions, arpeggios, sustain pedal, seventh chords.' },
-    { n: 7, name: 'The Intermediate Gate', level: 'RCM Level 5–7 · ABRSM Grade 4–5', blurb: 'Two-octave scales, cadences in four keys, Für Elise, Bach Prelude in C.' }
+    { n: 7, name: 'The Intermediate Gate', level: 'RCM Level 5–7 · ABRSM Grade 4–5', blurb: 'Two-octave scales, cadences in four keys, Bach Prelude in C — and the goal: the complete Für Elise.' }
   ];
 
   // ---------- generators ----------
@@ -367,7 +367,7 @@
       quiz: { fixed: [{ q: 'IV → I (the "Amen" ending) is a…', a: ['plagal cadence', 'authentic cadence', 'half cadence', 'deceptive cadence'] }, { q: 'Which cadence ends on V?', a: ['half cadence', 'authentic cadence', 'plagal cadence', 'deceptive cadence'] }], gen: ['cadence', 'roman:C,G,F', 'keysig:0:1'] },
       piece: P('Cadences: C, G, F, A minor', 'Chord study', 'Technique (RCM Level 5–6)', '4/4', '1/8', 72, 'C', '[CEG]4 [CFA]4 | [B,FG]4 [CEG]4 | [GBd]4 [Gce]4 | [^Fcd]4 [GBd]4 | [FAc]4 [F_Bd]4 | [E_Bc]4 [FAc]4 | [Ace]4 [Adf]4 | [^Gde]4 [Ace]4 |]', 'C,4 F,,4 | G,,4 C,4 | G,,4 C,4 | D,4 G,,4 | F,,4 _B,,4 | C,4 F,,4 | A,,4 D,4 | E,4 A,,4 |]'),
       tips: ['Say the Roman numerals aloud as you play: "one, four, five-seven, one".'] },
-    { w: 7, title: 'Für Elise (A section)',
+    { w: 7, title: 'Für Elise: the Theme',
       concept: { bullets: ['Für Elise is in A minor. The E–D♯–E wiggle is a chromatic neighbour-note figure.', 'The LH arpeggios alternate A minor (A–E–A) and E major (E–E–G♯): chords i and V.', 'The hands take turns inside each bar — the line must flow seamlessly from LH to RH.', '3/8: three eighths per bar, felt as one gentle beat.', 'This A section returns between contrasting episodes: rondo form (A–B–A–C–A).'],
         staff: 'X:1\nL:1/16\nM:3/8\nK:Am\ne^d | e^de B=dc | A4 |]\nw: E D♯ E D♯ E B D C A' },
       quiz: { fixed: [{ q: 'In Für Elise, the D♯ next to E is…', a: ['a chromatic neighbour note', 'the tonic', 'a passing chord', 'a cadence'] }, { q: 'The LH arpeggio E–E–G♯ outlines which chord in A minor?', a: ['V (E major)', 'i (A minor)', 'iv (D minor)', 'III (C major)'] }], gen: ['keysigm:0:1', 'triad:maj,min', 'cadence'] },
@@ -379,12 +379,36 @@
       quiz: { fixed: [{ q: 'D7 (D–F♯–A–C) resolving to G is…', a: ['a secondary dominant (V7 of V)', 'a plagal cadence', 'a minor chord', 'a passing tone'] }, { q: 'Bar 2 (C–D–A–D–F) is which chord?', a: ['Dm7 (ii7) over C', 'G7', 'F major', 'A minor'] }], gen: ['seventh:dom,maj,min', 'inv', 'roman:C,G'] },
       piece: prelude(11, 'Prelude in C (bars 1–11)'),
       tips: ['Block each bar\'s 5 notes as one chord first ("chord attack"), then play the pattern.'] },
-    { w: 7, boss: true, title: 'Final Boss: Prelude in C (bars 1–19)',
+    { w: 7, boss: true, title: 'Boss: Prelude in C (bars 1–19)',
       concept: { bullets: ['Bars 12 and 14 use diminished 7th chords — stacked minor 3rds, tense and unstable.', 'Bars 15–19 walk the bass down (E, E, D, G, C) to bring the music home.', 'Bar 18 is G7, the dominant 7th; bar 19 is C — an authentic cadence.', 'Performance: every bar even, the top note of each arpeggio slightly singing.'],
         staff: 'X:1\nL:1/4\nM:none\nK:C clef=treble\n[B,DF_A]4 [CEG]4 |]\nw: B°7 C' },
       quiz: { fixed: [{ q: 'A diminished 7th chord is built from…', a: ['stacked minor 3rds', 'stacked major 3rds', 'perfect 4ths', 'whole steps'] }, { q: 'Bar 18 (G7) → bar 19 (C) is…', a: ['an authentic cadence', 'a half cadence', 'a plagal cadence', 'a deceptive cadence'] }], gen: ['seventh', 'cadence', 'inv'] },
       piece: prelude(19, 'Prelude in C (bars 1–19)'),
-      tips: ['Bars 16–19 drop into the low register: the RH reads ledger lines below the treble staff.'] }
+      tips: ['Bars 16–19 drop into the low register: the RH reads ledger lines below the treble staff.'] },
+    // ---------------- The goal: the complete Für Elise (notes from the Mutopia CC0 engraving, see elise-data.js) ----------------
+    { w: 7, title: 'Für Elise: A Section',
+      concept: { bullets: ['The A section (bars 1–22) has three parts: the theme (bars 1–8), a brighter answer (bars 9–15), and the theme again (bars 16–22).', 'Bars 9–12 walk through C major, G major, A minor and E major. Each bar: one LH chord shape, then a little RH melody that steps down.', 'Bars 13–15: the left hand jumps up into the treble and shares the E–D♯ wiggle with the right hand — the hands take turns at the top.', 'In a performance, bars 1–8 and bars 9–22 are each played twice (repeat signs). Practise them once; repeat when you perform.', 'Pedal: press with each LH arpeggio, lift exactly when the next one starts, so the harmonies never blur.'],
+        staff: 'X:1\nL:1/16\nM:3/8\nK:Am\n%%score {1 2}\nV:1 clef=treble\nV:2 clef=bass\n[V:1] "^C major"e3 G f e | "^G major"d3 F e d | "^A minor"c3 E d c | "^E major"B2 z E e z |]\n[V:2] C, G, C z3 | G,, G, B, z3 | A,, E, A, z3 | E,, E, E z2 E |]' },
+      quiz: { fixed: [{ q: 'Bars 9–12 of Für Elise move through which chords?', a: ['C major – G major – A minor – E major', 'A minor – E major – A minor – E major', 'F major – C major – G major – C major', 'D minor – A minor – E major – A minor'] }, { q: 'In a performance, how often are bars 1–8 played?', a: ['twice (there is a repeat sign)', 'once', 'three times', 'only at the end'] }], gen: ['triad:maj,min', 'keysigm:C,G,F', 'chordtones:C,G'] },
+      piece: Object.assign({ title: 'Für Elise, bars 1–22', by: 'L. van Beethoven (1810), WoO 59', src: 'Mutopia Project edition typeset by Stelios Samelis (CC0)', tempo: 60 }, T.ELISE.a),
+      tips: ['Learn bars 9–15 on their own first — they are the new part. Bars 1–8 and 16–22 are the theme you already know.', 'Bar 12→13: the LH leaves the bass and plays E5 in the treble. Look at it before you start the bar.', 'Grace notes in your printed score are left out here; there are none in this section.'] },
+    { w: 7, title: 'Für Elise: B Section',
+      concept: { bullets: ['Bars 23–33 are an episode in F major: B♭ appears and the music turns warm and singing.', 'The LH plays steady broken chords in sixteenths (F–A–C–A–C–A), one chord per bar: F, B♭, C7, F.', 'A 32nd note = half a sixteenth: four 32nds fill one eighth. Bar 25 runs down the F major scale in quick notes — play it as one gesture from top to bottom.', 'Bars 30–33: the RH climbs a C major scale while every other note bounces back to G — keep the G\'s light, the scale notes singing.', 'Bars 34–37: the E–D♯ wiggle returns, slowing down like a trill — it leads you home to the theme.'],
+        staff: 'X:1\nL:1/32\nM:3/8\nK:Am\n%%score {1 2}\nV:1 clef=treble\nV:2 clef=bass\n[V:1] "^F major"c8 f3 e | "^B♭ major"e4 d4 _b3 a | "^C7 → F"a2 g2 f2 e2 d2 c2 |]\n[V:2] F,2 A,2 C2 A,2 C2 A,2 | F,2 _B,2 D2 B,2 D2 B,2 | F,2 E2 [F,G,_B,]2 E2 [F,G,B,]2 E2 |]' },
+      quiz: { fixed: [{ q: 'The B section of Für Elise (bars 23–33) is in…', a: ['F major', 'A minor', 'C major', 'E major'] }, { q: 'How many 32nd notes fill one eighth note?', a: ['4', '2', '3', '8'] }], gen: ['keysig:C,F,G', 'scale:F,G', 'triad:maj,min'] },
+      piece: Object.assign({ title: 'Für Elise, bars 23–37', by: 'L. van Beethoven (1810), WoO 59', src: 'Mutopia Project edition typeset by Stelios Samelis (CC0)', tempo: 52 }, T.ELISE.b),
+      tips: ['Bar 1 here = bar 23 in your printed score.', 'Your score shows small grace notes (bars 24 and 26): they are left out here. Flick them in quickly, just before the main note.', 'Practise the LH broken chords alone until they run by themselves, then add the RH one bar at a time.'] },
+    { w: 7, title: 'Für Elise: C Section',
+      concept: { bullets: ['Bars 59–76: the LH repeats a low A in sixteenths — a pedal point: one bass note held or repeated while the harmonies change above it.', 'Keep the repeated A\'s soft and even: small wrist bounces close to the key, not finger hammering.', 'Above the pedal, the RH plays dark chords. The first one (C♯–E–G–B♭) is a diminished 7th chord: stacked minor 3rds, full of tension.', 'Bars 77–79: A minor arpeggios race up three octaves in triplet sixteenths, with a little D–C–B turn at the top of each group.', 'Bars 80–81: a chromatic scale (every key, black and white) falls two octaves. Use the chromatic fingering from Scale Climb: 3 on black keys, 1 on white keys, 1–2 on E–F and B–C.'],
+        staff: 'X:1\nL:1/16\nM:3/8\nK:Am\n%%score {1 2}\nV:1 clef=treble\nV:2 clef=bass\n[V:1] "^dim. 7th"[EG_B^c]6 | [FAd]4 [^ce] [df] | [^Gdf]4 [Gdf]2 |]\n[V:2] "^pedal point"A,, A,, A,, A,, A,, A,, | A,, A,, A,, A,, A,, A,, | A,, A,, A,, A,, A,, A,, |]' },
+      quiz: { fixed: [{ q: 'A bass note repeated or held while the harmonies change above it is called…', a: ['a pedal point', 'an arpeggio', 'a cadence', 'a grace note'] }, { q: 'The falling run in bars 80–81 uses every key, black and white. It is…', a: ['a chromatic scale', 'an F major scale', 'an A minor arpeggio', 'a trill'] }], gen: ['seventh:dom,maj,min,dim', 'triad:maj,min', 'keysigm:C,G,F'] },
+      piece: Object.assign({ title: 'Für Elise, bars 59–81', by: 'L. van Beethoven (1810), WoO 59', src: 'Mutopia Project edition typeset by Stelios Samelis (CC0)', tempo: 52 }, T.ELISE.c),
+      tips: ['Bar 1 here = bar 59 in your printed score.', 'Play the LH A\'s alone with the metronome until they are perfectly even and quiet, then add the RH chords.', 'Warm-ups: Scale Climb → chromatic scale and A minor arpeggio.'] },
+    { w: 7, boss: true, title: 'Final Boss: Für Elise, Complete',
+      concept: { bullets: ['Für Elise is a rondo: A (bars 1–22) – B (23–37) – A (38–58) – C (59–81) – A (82–103). The theme keeps coming home.', 'You already know every section. Today is about the joins: bars 22→23, 37→38, 58→59 and 81→82.', 'Loop each join (two bars either side) until it flows, then do full run-throughs.', 'Keep the theme light and even every time it returns; let B sing and C build; take a breath only at the end of bar 81.', 'In concert, bars 1–8 and 9–22 are played twice — about three minutes in total.'] },
+      quiz: { fixed: [{ q: 'The form A–B–A–C–A is called…', a: ['rondo form', 'binary form', 'a canon', 'theme and variations'] }, { q: 'Which section of Für Elise is in F major?', a: ['B', 'A', 'C', 'none of them'] }], gen: ['cadence', 'seventh', 'keysigm:C,G,F'] },
+      piece: Object.assign({ title: 'Für Elise (complete)', by: 'L. van Beethoven (1810), WoO 59', src: 'Mutopia Project edition typeset by Stelios Samelis (CC0)', tempo: 60 }, T.ELISE.full),
+      tips: ['Each repeat is played once here (103 bars). Grace notes are left out — add them from your score.', 'Use the Bars selector in Practice to loop the joins: 21–24, 36–39, 57–60 and 80–83.', 'Clear this floor and you have reached your goal: the whole of Für Elise.'] }
   ];
 
   F.forEach((f, i) => { f.n = i + 1; f.id = 'f' + String(i + 1).padStart(2, '0'); });

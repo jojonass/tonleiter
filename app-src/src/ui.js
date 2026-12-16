@@ -78,6 +78,18 @@
     items.push({ t: 'Main · Floor ' + cur.n, d: next, go: '#floor-' + cur.n + (s.quiz ? '-practice' : '') });
     return items;
   }
+  // the user's goal: the complete Für Elise, learned section by section in Wing 7
+  function goalCard() {
+    const steps = [['Für Elise: the Theme', 'Theme'], ['Für Elise: A Section', 'A section'], ['Für Elise: B Section', 'B section'], ['Für Elise: C Section', 'C section'], ['Final Boss: Für Elise, Complete', 'Complete']]
+      .map(([t, l]) => ({ f: T.FLOORS.find(x => x.title === t), l })).filter(x => x.f);
+    if (!steps.length) return '';
+    const done = steps.filter(x => cleared(x.f)).length, last = steps[steps.length - 1].f, cur = current();
+    const left = Math.max(0, last.n - (cleared(last) ? last.n : cur.n - 1));
+    return `<section class="card goalcard"><small class="eyebrow">Your goal</small><h2>The complete Für Elise</h2>
+      <ol class="gsteps">${steps.map(x => { const s = S.floors[x.f.id] || {}, un = unlocked(x.f), cl = cleared(x.f);
+        return `<li class="${cl ? 'done' : ''} ${un ? '' : 'locked'}">${un ? `<a href="#floor-${x.f.n}">` : '<span>'}<b>${esc(x.l)}</b><small>Floor ${x.f.n}</small>${stars(s.stars || 0)}${un ? '</a>' : '</span>'}</li>`; }).join('')}</ol>
+      <p class="muted small">${done === steps.length ? 'Goal reached — you can play the whole of Für Elise.' : done ? done + ' of ' + steps.length + ' parts learned · ' + left + ' floors to the final boss.' : left + ' floors to go. Every floor on the way builds a skill the piece needs.'}</p></section>`;
+  }
   function towerView() {
     const cur = current(), d = T.day(), r = rank();
     let tower = '';
@@ -106,9 +118,10 @@
           <h1>Floor ${cur.n}: ${esc(cur.title)}</h1>
           <p>${esc(cur.piece.title)} — ${esc(cur.piece.by)}</p>
           <a class="btn primary big" href="#floor-${cur.n}">Continue climbing</a>
-          <div class="kpis"><div><b>${nCleared()}</b><span>of 44 floors</span></div><div><b>${totalStars()}</b><span>stars</span></div><div><b>${T.streak()}</b><span>day streak</span></div><div><b>${Math.round(d.min)}</b><span>min today</span></div></div>
+          <div class="kpis"><div><b>${nCleared()}</b><span>of ${T.FLOORS.length} floors</span></div><div><b>${totalStars()}</b><span>stars</span></div><div><b>${T.streak()}</b><span>day streak</span></div><div><b>${Math.round(d.min)}</b><span>min today</span></div></div>
           <div class="rank"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></div>
         </section>
+        ${goalCard()}
         <section class="card">
           <h2>Today's session <small>10–15 min</small></h2>
           <ol class="plan">${plan.map(p => `<li><a href="${p.go}"><b>${esc(p.t)}</b><span>${esc(p.d)}</span></a></li>`).join('')}</ol>
@@ -334,11 +347,11 @@
     el.querySelector('#bd').innerHTML = `
     <div class="bdgrid">
       <section class="card"><h2>At a glance</h2>
-        <dl class="glance"><dt>Key</dt><dd>${esc(keyName)}</dd><dt>Time</dt><dd>${esc(p.M)}</dd><dt>Tempo</dt><dd>♩ = ${p.tempo} (start at 50%)</dd><dt>Length</dt><dd>${sc.bars} bars${A.hasPickup ? ' + upbeat' : ''}</dd><dt>Hands</dt><dd>${A.hands.length > 1 ? 'Both' : handName(A.hands[0])}</dd><dt>Source</dt><dd>${esc(p.src || '')}</dd><dt>Mode</dt><dd>Full notes (public domain or original)</dd></dl>
+        <dl class="glance"><dt>Key</dt><dd>${esc(keyName)}</dd><dt>Time</dt><dd>${esc(p.M)}</dd><dt>Tempo</dt><dd>♩ = ${p.tempo} (start at 50%)</dd><dt>Length</dt><dd>${sc.bars} bars${A.hasPickup ? ' + upbeat' : ''}</dd><dt>Hands</dt><dd>${A.hands.length > 1 ? 'Both' : handName(A.hands[0])}</dd><dt>Source</dt><dd>${esc(p.src || '')}</dd><dt>Mode</dt><dd>${/^Your own copy/.test(p.src || '') ? 'Imported from your own file — private to this device' : 'Full notes (public domain or original)'}</dd></dl>
       </section>
       <section class="card"><h2>Hands</h2>
         ${A.hands.map(h => { const r = A.range(h), ps = A.pos[h]; return `<div class="hand"><h3>${handName(h)} <small>${T.name(r[0])}–${T.name(r[1])}</small></h3><div class="kbwrap sm"><div class="hkb" data-h="${h}"></div></div>
-        <p>Start: ${ps[0] ? posTxt(h, ps[0]) : '—'}.</p>${ps.length > 1 ? `<ul class="moves">${ps.slice(1).map(x => `<li>Bar ${bl(x.mm)}: move so the ${posTxt(h, x)}</li>`).join('')}</ul>` : '<p class="muted">One position the whole piece — no shifts.</p>'}</div>`; }).join('')}
+        <p>Start: ${ps[0] ? posTxt(h, ps[0]) : '—'}.</p>${ps.length > 1 ? (() => { const li = x => `<li>Bar ${bl(x.mm)}: move so the ${posTxt(h, x)}</li>`, mv = ps.slice(1); return `<ul class="moves">${mv.slice(0, 6).map(li).join('')}</ul>` + (mv.length > 6 ? `<details class="moremv"><summary>${mv.length - 6} more moves</summary><ul class="moves">${mv.slice(6).map(li).join('')}</ul></details>` : ''); })() : '<p class="muted">One position the whole piece — no shifts.</p>'}</div>`; }).join('')}
       </section>
       <section class="card"><h2>Hard spots <small>start here</small></h2>
         ${A.hard.length ? `<ol class="hard">${A.hard.map(b => `<li><b>Bar ${bl(b.mm)}</b> — ${esc([...b.why].join(', '))} <a href="#" class="loop" data-a="${Math.max(0, b.mm - 0)}" data-b="${Math.min(sc.bars - 1, b.mm + 1)}">loop bars ${bl(b.mm)}–${bl(Math.min(sc.bars - 1, b.mm + 1))}</a></li>`).join('')}</ol>` : '<p>No real hard spots — keep it slow and even.</p>'}
@@ -518,12 +531,79 @@
             <span class="pst">${op ? stars(st.stars || 0) : LOCK}</span></a>`; }).join('')}</div></section>`;
     }).join('');
     app().innerHTML = `<div class="page pieces">
-      <h1>Pieces</h1><p class="lede">More music for every level of the tower. Pieces are optional: each one earns stars and XP, and every piece you play at ★ joins your repertoire. Practise them exactly like a floor — breakdown, wait mode, play-along.</p>
+      <div class="phead"><h1>Pieces</h1><button class="btn primary" id="pimp">Import a sheet</button></div>
+      ${S.custom.length ? `<section class="roomsec" id="room-own"><header><div><small class="eyebrow">Only on this device</small><h2>Your own pieces</h2></div><span class="muted">${S.custom.length} piece${S.custom.length > 1 ? 's' : ''}</span></header>
+        <div class="piecegrid">${S.custom.map((c, i) => { const st = S.floors[c.id] || {}, p = c.piece; return `<div class="card piece own"><a href="#floor-${100 + i}"><b>${esc(c.title)}</b><small>${esc(p.by || '')}</small>
+          <span class="pmeta"><i>${esc(p.K)}</i><i>${esc(p.M)}</i>${c.imported ? '<i>Imported</i>' : ''}</span></a><span class="pst">${stars(st.stars || 0)}<button class="btn ghost sm" data-rm="${i}">Remove</button></span></div>`; }).join('')}</div></section>` : ''}
+      <p class="lede">More music for every level of the tower. Pieces are optional: each one earns stars and XP, and every piece you play at ★ joins your repertoire. Practise them exactly like a floor — breakdown, wait mode, play-along.</p>
       <div class="kpis inline"><div><b>${lib.length}</b><span>pieces</span></div><div><b>${open}</b><span>open now</span></div><div><b>${learned}</b><span>learned</span></div></div>
       ${sec}
       <p class="muted small credits">Pieces marked “Original score” are the composer’s own notes, converted from engravings by the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> volunteers (public domain / CC licences — each piece lists its source). The others are simple arrangements of public-domain tunes.</p>
     </div>`;
     if (wFocus) { const el = $('#room-w' + wFocus); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 30); }
+    $('#pimp').onclick = () => importDialog();
+    $$('[data-rm]').forEach(b => b.onclick = e => { e.preventDefault(); const c = S.custom[+b.dataset.rm]; if (!c || !confirmRemove(c.title)) return; S.custom.splice(+b.dataset.rm, 1); T.save(); piecesView(); });
+  }
+  const confirmRemove = title => window.confirm ? window.confirm('Remove "' + title + '" from this device? Its stars are removed too.') : true;
+
+  // ---------- import a sheet you own (MIDI / MusicXML) ----------
+  function importDialog() {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="mbox card importbox" role="dialog" aria-label="Import a sheet">
+      <h2>Import a sheet</h2>
+      <p class="muted">A MIDI (.mid) or MusicXML (.musicxml, .xml, .mxl) file of a piece you own — for example the download that comes with sheet music from Musicnotes or MuseScore. The file is read in this browser and the piece is saved only on this device. Nothing is uploaded.</p>
+      <label class="drop" id="idrop"><input type="file" id="ifile" accept=".mid,.midi,.xml,.musicxml,.mxl"><b>Choose a file</b><span>or drop it here</span></label>
+      <p class="err" id="ierr" role="alert"></p>
+      <div id="iform" hidden>
+        <div class="iform"><label class="fld">Title <input class="inp" id="ititle"></label><label class="fld">Composer <input class="inp" id="iby" placeholder="optional"></label>
+        <label class="fld">Tempo (beats per minute) <input class="inp" id="itempo" type="number" min="30" max="200"></label>
+        <label class="fld" id="ipickw">Starts with a pickup of <select id="ipick"><option value="0">no pickup</option><option value="1">1 beat</option><option value="2">2 beats</option><option value="3">3 beats</option><option value="0.5">½ beat</option></select></label>
+        <label class="fld chk"><input type="checkbox" id="iswap"> Swap hands (if the right and left hand came out the wrong way round)</label></div>
+        <p class="muted small" id="iinfo"></p>
+        <div class="paper iprev" id="iprev"></div>
+      </div>
+      <div class="row ibtns"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" id="iadd" disabled>Add to my pieces</button></div></div>`;
+    document.body.appendChild(m);
+    let sc = null, piece = null;
+    const close = () => m.remove();
+    m.onclick = e => { if (e.target === m || (e.target.dataset && e.target.dataset.a === 'close')) close(); };
+    const build = () => {
+      if (!sc) return;
+      const beat = 1920 / sc.ts[1], pk = sc.kind === 'MIDI' ? Math.round(+$('#ipick').value * beat) : sc.pickup;
+      try {
+        piece = T.importer.toPiece(sc, { title: $('#ititle').value.trim(), by: $('#iby').value.trim() || 'Imported sheet', tempo: +$('#itempo').value, pickup: pk, swap: $('#iswap').checked });
+        const nR = sc.notes.filter(n => (n.hand === 'R') !== $('#iswap').checked).length, nL = sc.notes.length - nR;
+        $('#iinfo').textContent = `${sc.kind} · ${sc.notes.length} notes (right hand ${nR}, left hand ${nL}) · ${piece.bars} bars · ${piece.M} · key ${piece.K.replace('b', '♭').replace('#', '♯').replace(/m$/, ' minor')}${sc.repeats ? ' · repeats are played once' : ''}${sc.kind === 'MIDI' ? ' · MIDI has no written spelling, so check sharps/flats against your copy' : ''}`;
+        $('#iprev').innerHTML = ''; ABCJS.renderAbc($('#iprev'), T.buildAbc(piece, { title: false }).abc, { staffwidth: Math.max(300, $('#iprev').clientWidth - 30), scale: 0.8, foregroundColor: '#1b1814', wrap: { minSpacing: 1.6, maxSpacing: 2.7, preferredMeasuresPerLine: 4 } });
+        $('#iadd').disabled = false; $('#ierr').textContent = '';
+      } catch (err) { piece = null; $('#iadd').disabled = true; $('#ierr').textContent = err.message; }
+    };
+    const load = async file => {
+      $('#ierr').textContent = ''; $('#iform').hidden = true; $('#iadd').disabled = true;
+      try {
+        sc = await T.importer.readFile(file);
+        $('#ititle').value = sc.title; $('#itempo').value = sc.tempo; $('#ipickw').hidden = sc.kind !== 'MIDI'; $('#ipick').value = '0'; $('#iswap').checked = false;
+        $('#iform').hidden = false; build();
+      } catch (err) { sc = null; $('#ierr').textContent = err.message || 'This file could not be read.'; }
+    };
+    $('#ifile').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); };
+    const dz = $('#idrop');
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); }; dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) load(f); };
+    ['#ititle', '#iby', '#itempo', '#ipick', '#iswap'].forEach(q => { $(q).onchange = build; });
+    $('#iadd').onclick = () => {
+      if (!piece) return;
+      const title = $('#ititle').value.trim() || piece.title;
+      const tips = ['Imported from your own ' + sc.kind + ' file — check a few bars against your printed copy.', 'Use the Bars selector in Practice to learn it in 2–4-bar chunks, hardest first.'];
+      const id = 'c' + Date.now();
+      S.custom.push({ id, title, piece: Object.assign(piece, { title }), tips, imported: true });
+      T.save();
+      let saved = false; try { saved = Object.keys(localStorage).some(k => (localStorage.getItem(k) || '').includes('"' + id + '"')); } catch (e) { }
+      close();
+      if (!saved) T.toast('Saved for this session — the browser storage looks full, so it may not survive a restart.');
+      location.hash = 'floor-' + (100 + S.custom.length - 1) + '-breakdown';
+    };
+    T._importDialog = { load };
   }
 
   // ================= DRILLS =================
@@ -641,11 +721,11 @@
       ['4', 'Scales & Keys', 'Level 2 / Grades 1–2', 'One-octave scales C G D, A minor (natural + harmonic) hands separately', 'Major-scale pattern, key signatures, order of sharps, relative minor, modes, circle of fifths, binary form', 'Minuet in G (Petzold), Greensleeves, Drunken Sailor'],
       ['5', 'Hand Independence', 'Level 3 / Grade 2', 'Alberti bass, 16ths, triplets, syncopation, 6/8', 'Compound time, syncopation, canon/round, ground bass', 'Row Your Boat (round), Canon in D'],
       ['6', 'Colour & Pedal', 'Level 4 / Grade 3', 'Triad inversions, 2-octave arpeggios, sustain pedal', 'Inversions, seventh chords (maj7, dom7, min7), ii–V–I', 'Gymnopédie No. 1 (opening)'],
-      ['7', 'Intermediate Gate', 'Levels 5–7 / Grades 4–5', '2-octave contrary-motion scales, cadences in 4 keys', 'Scale-degree names, cadence types, secondary dominants, diminished 7ths, rondo form', 'Für Elise (A section), Bach Prelude in C']
+      ['7', 'Intermediate Gate', 'Levels 5–7 / Grades 4–5', '2-octave contrary-motion scales, cadences in 4 keys', 'Scale-degree names, cadence types, secondary dominants, diminished 7ths, rondo form', 'Bach Prelude in C, Für Elise section by section, then the complete Für Elise (final boss)']
     ];
     app().innerHTML = `<div class="page syl">
       <h1>The syllabus behind the tower</h1>
-      <p class="lede">44 floors from your first five-finger position to the intermediate gate. The ladder follows the Royal Conservatory (RCM) graded levels, cross-referenced with ABRSM grades, so every floor maps to a real exam standard. "Intermediate" here means roughly RCM Levels 5–7 / ABRSM Grades 4–5: Bach's Prelude in C is usually placed around Level 6 and Für Elise around Level 7.</p>
+      <p class="lede">${T.FLOORS.length} floors from your first five-finger position to the intermediate gate — and to your goal, the complete Für Elise. The ladder follows the Royal Conservatory (RCM) graded levels, cross-referenced with ABRSM grades, so every floor maps to a real exam standard. "Intermediate" here means roughly RCM Levels 5–7 / ABRSM Grades 4–5: Bach's Prelude in C is usually placed around Level 6 and Für Elise around Level 7.</p>
       <div class="scroll"><table class="stack"><thead><tr><th>Wing</th><th>Name</th><th>RCM / ABRSM</th><th>Technique</th><th>Theory</th><th>Pieces</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <div class="sylgrid">
       <section class="card"><h2>How you practise (the rules the app follows)</h2><ul class="bul">
@@ -706,7 +786,7 @@
       </section>
       <section class="card"><h2>Your floors</h2><p class="muted">Paste ABC notation — for example from the sheet-music-breakdown skill, abcnotation.com or Mutopia — to practise any public-domain piece with wait mode and highlighting. Use voice 1 for the right hand and voice 2 for the left.</p>
         <input id="ctitle" placeholder="Title" class="inp"><textarea id="cabc" class="inp" rows="7" placeholder="X:1&#10;M:4/4&#10;L:1/4&#10;Q:1/4=80&#10;K:C&#10;V:1 clef=treble&#10;V:2 clef=bass&#10;[V:1] C D E F | G4 |]&#10;[V:2] C,4 | G,4 |]"></textarea>
-        <div class="row"><button class="btn primary" id="cadd">Add floor</button><span id="cmsg" class="muted"></span></div>
+        <div class="row"><button class="btn primary" id="cadd">Add floor</button><button class="btn ghost" id="cimp">Import MIDI / MusicXML…</button><span id="cmsg" class="muted"></span></div>
         <p class="muted small">Floor packs from the skill (JSON with title, abc and tips) can be pasted here too.</p><ul class="clist">${S.custom.map((c, i) => `<li><a href="#floor-${100 + i}">${esc(c.title)}</a> <button class="btn ghost sm" data-del="${i}">Remove</button></li>`).join('')}</ul>
       </section>
       <section class="card"><h2>Install as a desktop app</h2>
@@ -745,6 +825,7 @@
       S.custom.push({ id: 'c' + Date.now(), title, piece, tips }); T.save(); $('#cmsg').textContent = 'Added.'; settingsView();
     };
     $$('[data-del]').forEach(b => b.onclick = () => { S.custom.splice(+b.dataset.del, 1); T.save(); settingsView(); });
+    $('#cimp').onclick = () => importDialog();
     if ($('#sinst')) $('#sinst').onclick = T.install;
     $('#pexp').onclick = async () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('#pcode').value = code; try { await navigator.clipboard.writeText(code); $('#pmsg2').textContent = 'Copied.'; } catch (e) { $('#pmsg2').textContent = 'Select the code and copy it.'; } };
     $('#pimp').onclick = () => { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#pcode').value.trim())))); Object.keys(S).forEach(k => delete S[k]); Object.assign(S, o); T.save(); $('#pmsg2').textContent = 'Loaded.'; header(); } catch (e) { $('#pmsg2').textContent = 'That code is not valid.'; } };

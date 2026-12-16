@@ -45,6 +45,14 @@ def convert(path, meta):
     staffs = meta.get('staffs')
     if staffs is not None:
         notes = [x for x in notes if x['staff'] in staffs]
+    if meta.get('grid'):  # ignore LilyPond's bar numbers: fixed pickup + equal bars (used for unfolded repeats)
+        pk, bl = meta['grid']
+        for x in notes:
+            b = max(1, int((x['m'] - pk) // bl) + 1) if x['m'] >= pk else 1
+            x['bar'] = b; x['mpos'] = x['m'] - (pk + (b - 1) * bl); x['ts'] = meta['M']
+    if meta.get('keep'):
+        keep = sorted(set(meta['keep']))
+        meta = dict(meta, bars=(keep[0], keep[-1]), drop=[b for b in range(keep[0], keep[-1] + 1) if b not in keep])
     b0, b1 = meta.get('bars', (min(x['bar'] for x in notes), max(x['bar'] for x in notes)))
     # bar starts and lengths
     starts, tsig = {}, {}
@@ -104,7 +112,9 @@ def convert(path, meta):
     voices = []
     dmap = collections.defaultdict(list)
     for m, st, t in dyn:
-        if t in DYN: dmap[shift(m)].append(DYNMAP.get(t, t))
+        if t not in DYN or not any(s <= m < e for (bb, s, e) in kept): continue
+        d = DYNMAP.get(t, t)
+        if d not in dmap[shift(m)]: dmap[shift(m)].append(d)
     for hand in ['R', 'L']:
         hn = [x for x in notes if hand_of.get(x['staff']) == hand]
         if not hn: continue

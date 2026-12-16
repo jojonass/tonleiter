@@ -20,12 +20,12 @@ with sync_playwright() as p:
         d.remove(); return out; }''')
     print('abcjs warnings in example staffs:', warn or 'none')
     bad = []
-    for n in range(1, 45):
+    for n in range(1, 49):
         pg.goto(URL + f'#floor-{n}-learn'); pg.wait_for_timeout(250)
         r = pg.evaluate('''() => ({ ex: !!document.querySelector('#lstaff svg'), exNotes: document.querySelectorAll('#lstaff .abcjs-note').length,
             lyr: document.querySelectorAll('#lstaff .abcjs-lyric').length, rh: document.querySelectorAll('#lnr .abcjs-note').length, lh: document.querySelectorAll('#lnl .abcjs-note').length,
             kb: document.querySelectorAll('#lkb .hint').length })''')
-        if not r['ex'] and n not in (24, 28): bad.append((n, 'no example staff'))
+        if not r['ex'] and n not in (24, 28, 48): bad.append((n, 'no example staff'))
         if r['rh'] + r['lh'] == 0: bad.append((n, 'no piece notes'))
         if n in (1, 2, 13, 25, 38):
             pg.screenshot(path=str(OUT / f'learn-{n}.png'), full_page=True)

@@ -5,3 +5,4 @@ app-src/site/
 node_modules
 app-src/test/shots/
 app-src/tools/mutopia/work/
+__pycache__/

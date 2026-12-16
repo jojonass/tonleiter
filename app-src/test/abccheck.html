@@ -1,6 +1,7 @@
 <!DOCTYPE html><html><body><div id="s" style="width:1000px"></div>
 <script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
 <script src="../src/theory.js"></script>
+<script src="../src/elise-data.js"></script>
 <script src="../src/curriculum.js"></script>
 <script src="../src/abcbuild.js"></script>
 <script>
@@ -44,8 +45,10 @@ for (const f of T.FLOORS) {
   r.notes = notes.length; r.bars = counts[0];
   const rh = notes.filter(n=>n.hand==='R').map(n=>n.p), lh = notes.filter(n=>n.hand==='L').map(n=>n.p);
   r.rh = rh.length ? [Math.min(...rh), Math.max(...rh)] : null; r.lh = lh.length ? [Math.min(...lh), Math.max(...lh)] : null;
-  if (r.rh && (r.rh[0] < 50 || r.rh[1] > 96)) r.problems.push('RH range odd ' + r.rh);
-  if (r.lh && (r.lh[0] < 28 || r.lh[1] > 72)) r.problems.push('LH range odd ' + r.lh);
+  // arrangements should sit in easy ranges; editions verified note-for-note (Mutopia) keep the composer's range
+  const edition = /Mutopia/.test(f.piece.src || '');
+  if (!edition && r.rh && (r.rh[0] < 50 || r.rh[1] > 96)) r.problems.push('RH range odd ' + r.rh);
+  if (!edition && r.lh && (r.lh[0] < 28 || r.lh[1] > 72)) r.problems.push('LH range odd ' + r.lh);
   // first notes as names for spot checks
   r.firstRH = notes.filter(n=>n.hand==='R').slice(0,6).map(n=>T.name(n.p)).join(' ');
   r.firstLH = notes.filter(n=>n.hand==='L').slice(0,6).map(n=>T.name(n.p)).join(' ');

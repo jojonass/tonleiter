@@ -1,7 +1,7 @@
 // Every quiz question must be answerable from the Learn tabs of this floor and the floors before it.
 // For each generated question we look up the floor where its content is first taught and fail if that is later.
 global.window = global;
-require('../src/theory.js'); require('../src/curriculum.js');
+require('../src/theory.js'); require('../src/elise-data.js'); require('../src/curriculum.js');
 const T = global.Tonleiter;
 const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
 const NEVER = 99;

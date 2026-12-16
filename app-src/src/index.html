@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tonleiter · Piano Tower</title>
-<meta name="description" content="Learn piano from your first notes to intermediate: a 44-floor tower, real music theory, a listening wait mode and a scale-climbing game.">
+<meta name="description" content="Learn piano from your first notes to intermediate: a 48-floor tower ending with the complete Für Elise, real music theory, a listening wait mode and a scale-climbing game.">
 <meta name="theme-color" content="#151210">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -87,6 +87,13 @@ select{font:16px var(--body);padding:6px 8px;border-radius:8px;border:1px solid 
 .paper{background:var(--paper);color:var(--keyink);border-radius:12px;border:1px solid #e5dfd2;padding:8px}.paper.mini{max-width:560px;margin:12px 0}
 .heard{min-height:1.5em;font-weight:700;color:var(--hint)}
 .concept h3.sub{font:600 18px var(--disp);margin:18px 0 0}.paper.tap svg{cursor:pointer}.paper.tap .abcjs-note:hover,.paper.tap .abcjs-note:hover *{fill:var(--felt)}
+.goalcard h2{font:600 22px var(--disp);margin:0 0 8px}.gsteps{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}.gsteps a,.gsteps span{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);text-decoration:none}.gsteps a:hover{border-color:var(--ink)}.gsteps small{color:var(--muted)}.gsteps .locked{opacity:.5}.gsteps .done a{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--card))}.gsteps .st{width:15px;height:15px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.card.piece.own a{text-decoration:none;display:grid;gap:4px}.card.piece.own .pst{display:flex;justify-content:space-between;align-items:center}
+.importbox{max-width:760px;text-align:left;max-height:92vh;overflow:auto;padding-bottom:0}.importbox p,.importbox .fld,.importbox h2{text-align:left}.importbox .ibtns{position:sticky;bottom:0;background:var(--card);padding:12px 0 16px;margin-top:8px;justify-content:flex-end;border-top:1px solid var(--line)}
+.moremv summary{cursor:pointer;color:var(--muted);font-size:14px;margin:4px 0}.importbox h2{font:600 26px var(--disp);margin:0 0 6px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;text-align:center;margin:10px 0}.drop:hover,.drop.over{border-color:var(--felt);background:color-mix(in srgb,var(--felt) 6%,var(--card))}.drop input{position:absolute;opacity:0;width:1px;height:1px}.drop span{color:var(--muted);font-size:14px}
+.err{color:var(--bad);font-weight:700;min-height:1em;margin:4px 0}.iform{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.iform .fld{flex-direction:column;align-items:stretch;gap:2px}.iform .fld.chk{grid-column:1/-1;flex-direction:row;align-items:center}.iprev{max-height:300px;overflow:auto;margin-top:8px}
+@media (max-width:600px){.iform{grid-template-columns:1fr}}
 .pnotes{margin-top:18px}.pnotes h2 small{font:400 14px var(--body);color:var(--muted);margin-left:6px}.pngrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:8px}.pngrid b{display:block;font-size:14px;margin-bottom:4px;color:var(--muted)}
 .quiz{max-width:760px}.qtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.qtop span{color:var(--muted);font-size:14px}.qq{font-size:20px;font-weight:700}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}.opt{min-height:52px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 16px var(--body);cursor:pointer;text-align:left}

@@ -1,15 +1,19 @@
 <!DOCTYPE html><html><body><div id="s" style="width:1000px"></div>
 <script src="../node_modules/abcjs/dist/abcjs-basic-min.js"></script>
 <script src="../src/abcbuild.js"></script>
+<script src="../src/elise-data.js"></script>
 <script src="../src/library-data.js"></script>
 <script src="../src/library.js"></script>
 <script src="library-expected.js"></script>
+<script src="elise-expected.js"></script>
 <script>
 const T = window.Tonleiter, report = [];
 const frac = s => { const [a, b] = s.split('/').map(Number); return a / b; };
 const NAMES = 'C C# D D# E F F# G G# A A# B'.split(' ');
 const nm = p => NAMES[p % 12] + (Math.floor(p / 12) - 1);
-for (const p of T.LIBRARY) {
+const ELISE = Object.entries(T.ELISE || {}).map(([k, v]) => Object.assign({ id: 'elise-' + k, w: 7, title: 'Für Elise ' + k, tempo: 60 }, v));
+Object.entries(window.EXP_ELISE || {}).forEach(([k, v]) => { window.EXP['elise-' + k] = v; });
+for (const p of T.LIBRARY.concat(ELISE)) {
   const r = { id: p.id, w: p.w, title: p.title, problems: [], warn: [] };
   const { abc, ranges } = T.buildAbc(p);
   let vo;

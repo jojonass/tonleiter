@@ -10,7 +10,7 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
 
 ## What's inside
 
-- **The tower — 44 floors in 7 wings**, mapped to RCM / ABRSM levels. Each floor = one music-theory idea + one piece. Bosses at the end of every wing; the final boss is Bach's Prelude in C.
+- **The tower — 48 floors in 7 wings**, mapped to RCM / ABRSM levels. Each floor = one music-theory idea + one piece. Bosses at the end of every wing. **The goal: the complete Für Elise** — the last wing learns it section by section (theme, A, B, C) and the final boss is the whole piece, Beethoven's own notes from the Mutopia edition, checked note for note.
 - **Learn → Check → Breakdown → Practice** on every floor:
   - plain-English theory with a tappable keyboard, then a 5-question check (answer note questions by *playing* them);
   - an automatic breakdown: hand positions and shifts, symbols, the hardest bars, practice chunks and a day-by-day plan;
@@ -20,7 +20,7 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
 - **Staff Runner** — a sight-reading arcade: notes glide along the staff toward a gate and you play each one before it arrives. Ten levels (treble, bass, ledger lines, grand staff, key signatures, accidentals) plus a level built from *your* weakest notes.
 - **Stats** — practice minutes per day, accuracy trend, the notes that trip you up (on a keyboard heat-strip), Scale Climb medals per key, tower progress and recent activity.
 - **Drills** — Note Rush (sight-reading), Interval Ear, Chord Builder, Rhythm Tap.
-- **Your own pieces** — paste ABC notation (or a floor pack from the sheet-music-breakdown skill) and get the breakdown, wait mode and highlighting for it.
+- **Import a sheet you own** — on the Pieces page, load a MIDI (.mid) or MusicXML (.musicxml / .xml / .mxl) file, for example the one Musicnotes or MuseScore gives you with a score you bought. It becomes a private floor with the breakdown, wait mode and play-along. The file is read in the browser and saved only on your device — nothing is uploaded. Pasting ABC notation (or a floor pack from the sheet-music-breakdown skill) still works in Settings.
 - XP, levels, streaks, a 15-minute daily plan and spaced review of cleared floors.
 
 | | |
