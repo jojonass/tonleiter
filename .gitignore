@@ -6,3 +6,5 @@ node_modules
 app-src/test/shots/
 app-src/tools/mutopia/work/
 __pycache__/
+app-src/tools/micbench/clips/
+app-src/tools/micbench/hold/

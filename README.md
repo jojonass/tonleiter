@@ -32,10 +32,15 @@ No install? Download [`Tonleiter-offline.html`](Tonleiter-offline.html) and open
 
 ## How the listening works
 
-- FFT harmonic-sum multi-pitch detection with iterative harmonic cancellation (Klapuri-style weights) and spectral-flux onsets.
-- After each attack only the *new* energy is analysed, so held and pedalled notes, room echo and damper noise don't count twice.
-- The app knows which notes should come next and checks those first ("multi-pitch validation", the same idea Fraunhofer IDMT built for Skoove).
-- Tested on synthetic piano recordings fed through Chrome's microphone: scales, block chords under a melody, both hands with octaves and the opening of Für Elise followed with no false mistakes; real wrong notes, including neighbour keys, are flagged. MIDI input is exact. The sustain pedal isn't detected.
+Version 2 of the listener (Dec 2026) was rebuilt for a real acoustic piano heard through a laptop microphone:
+- The microphone is read sample by sample (AudioWorklet). After each attack, the sound *after* it is compared with the sound just *before* it, over windows of the same length, so notes that were already ringing (pedal, repeated notes, room echo) cancel out.
+- The app knows which notes should come next and tests them directly: enough of each note's partials must be new, sit on real peaks and be in tune. The lowest partial may be missing, because laptop microphones lose the bass, so higher partials count too.
+- A second check without attack detection catches soft notes; short windows for high notes keep it fast.
+- It learns the piano's tuning as you play (out-of-tune pianos up to ±45 cents).
+- A wrong note is only marked when it is clearly there, not an overtone, a side-peak or a note still ringing.
+- Measured on real piano recordings (Salamander, FluidR3, MusyngKite) through a simulated laptop mic, with room reverb, noise, quiet playing and out-of-tune pianos, on pieces and setups not used for tuning: 95% of wait-mode steps heard (v1: 80%), 0 false "wrong" marks (v1: 54), median delay 55 ms (v1: 95 ms). Test bench: `app-src/tools/micbench/`.
+- In wait mode, if a note isn't heard after 3 seconds a **Skip** button appears (or press →). Settings → Microphone check runs a 1-minute check and can record a test clip.
+- MIDI input is exact. The sustain pedal isn't detected.
 
 ## The pieces
 

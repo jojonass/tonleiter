@@ -395,7 +395,7 @@
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
         <button class="btn primary" id="pgo">Start</button>
       </div>
-      <div class="pstatus"><span id="pmsg"></span><span id="pin"></span></div>
+      <div class="pstatus"><span id="pmsg"></span><button class="btn sm ghost" id="pskip" hidden title="Right arrow">Didn't hear it? Skip →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
       <div class="scorebox paper"><div id="pscore"></div></div>
       <div class="kbwrap lg"><div id="pkb"></div></div>
       <p class="muted small center" id="pkeys">Computer keys: A W S E D F T G Y H U J K = C4…C5 · Z / X change octave · or tap the keys.</p>
@@ -429,7 +429,20 @@
     preview();
     sc.onClick = el => { const ch = el && el.startChar; const n = sc.notes.find(x => x.ch === ch); if (n && !sess) { T.playNote(n.midi, 0, 0.5); from = n.mm; $('#pfrom').value = from; if (to < from) { to = sc.bars - 1; $('#pto').value = to; } preview(); } };
     let sess = null, t0 = 0;
-    const offHeard = I.on(ev => { if (!sess) piano.flash(ev.midi, 'heard'); });
+    let heardT = 0;
+    const offHeard = I.on(ev => {
+      if (!sess) piano.flash(ev.midi, 'heard');
+      if (ev.src === 'mic') { const ok = !!(sess && ev.kind !== 'other'); $('#pheard').innerHTML = `Heard <b class="${ok ? 'ok' : ev.kind === 'other' ? 'bad' : ''}">${T.name(ev.midi)}</b>`; heardT = performance.now(); }
+    });
+    // skip a note the microphone missed; the button shows after 3 s on one step
+    const skipNow = () => { if (sess && sess.skip && st.mode === 'wait') { sess.skip(); $('#pskip').hidden = true; } };
+    $('#pskip').onclick = skipNow;
+    let watch = setInterval(() => {
+      const b = $('#pskip'); if (!b) return clearInterval(watch);
+      b.hidden = !(I.mic && sess && st.mode === 'wait' && sess.skip && T.now() - (sess.stepT || T.now()) > 3);
+      if (I.mic && performance.now() - heardT > 4000 && (I.level || 0) > (S.settings.gate || 0.0025) * 2) $('#pheard').textContent = 'Listening…';
+      if (I.mic && sess && performance.now() - heardT > 5000 && (I.level || 0) < (S.settings.gate || 0.0025) && T.now() - (sess.stepT || T.now()) > 4) $('#pheard').textContent = 'Can’t hear the piano — move the laptop closer, or try Settings → Microphone check';
+    }, 300);
     const stop = () => { if (sess) { const s2 = sess; sess = null; s2.stop(); } };
     const startStop = () => {
       if (sess) return stop();
@@ -452,18 +465,19 @@
     };
     $('#pgo').onclick = startStop;
     T.onSpace = null;
-    const spaceKey = e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); startStop(); } };
+    const spaceKey = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); startStop(); } else if (e.code === 'ArrowRight' && sess) { e.preventDefault(); skipNow(); } };
     window.addEventListener('keydown', spaceKey);
     let rt; const onR = () => { if (sess) return; clearTimeout(rt); rt = setTimeout(() => { sc.render(); preview(); }, 250); };
     window.addEventListener('resize', onR);
-    cleanup = () => { stop(); offIn(); offHeard(); window.removeEventListener('keydown', spaceKey); window.removeEventListener('resize', onR); };
+    cleanup = () => { stop(); offIn(); offHeard(); clearInterval(watch); window.removeEventListener('keydown', spaceKey); window.removeEventListener('resize', onR); };
   }
 
   function results(f, sc, r) {
     const s = T.fs(f.id), res = r.res;
     const acc = r.mode === 'wait' ? T.waitAcc(res) : T.scoreOf(res);
     let earn = 0;
-    if (r.full && r.all) {
+    const skipped = res.skipped || 0, tooMany = r.mode === 'wait' && skipped > 0.2 * (res.total || 1);
+    if (r.full && r.all && !tooMany) {
       if (r.mode === 'wait' && acc >= 85) earn = 1;
       if (r.mode === 'play' && r.tempo >= 0.6 && acc >= 80) earn = 2;
       if (r.mode === 'play' && r.tempo >= 1 && acc >= 90) earn = 3;
@@ -485,7 +499,7 @@
     const heat = Array.from({ length: sc.bars }, (_, i) => `<i title="Bar ${bl(i)}: ${res.bars[i] || 0}" style="--h:${Math.min(1, (res.bars[i] || 0) / 3)}" class="${i < r.from || i > r.to ? 'off' : ''}"></i>`).join('');
     const timing = res.deltas && res.deltas.length ? (() => { const m = res.deltas.reduce((a, b) => a + b, 0) / res.deltas.length; return Math.abs(m) < 0.03 ? 'Timing: right on the beat.' : m > 0 ? `Timing: you play about ${Math.round(m * 1000)} ms late on average.` : `Timing: you rush about ${Math.round(-m * 1000)} ms ahead.`; })() : '';
     const nextF = f.lib || f.custom ? null : T.FLOORS[f.n];
-    const have = s.stars || 0, why = (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
+    const have = s.stars || 0, why = tooMany ? `You skipped ${skipped} of ${res.total} notes, so this run doesn't count for a star. If the microphone keeps missing notes, try Settings → Microphone check.` : (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="mbox card">
       <small class="eyebrow">${r.mode === 'wait' ? 'Wait mode' : 'Play-along at ' + Math.round(r.tempo * 100) + '%'}</small>
@@ -768,9 +782,20 @@
         <div class="choice">${[['mic', 'Acoustic piano', 'Use the microphone'], ['midi', 'Digital piano', 'USB-MIDI cable (most accurate)'], ['keys', 'No piano right now', 'Computer keys and touch']].map(([k, t, d]) => `<button data-v="${k}" class="${st.input === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>
         <div class="row wrap"><button class="btn primary" id="smic">${I.mic ? 'Stop microphone' : 'Start microphone'}</button><button class="btn" id="smidi">Connect MIDI</button><span id="smidis" class="muted"></span></div>
       </section>
-      <section class="card"><h2>Microphone check</h2><p class="muted">Play single notes, then a chord. Detected notes light up. If quiet notes are missed, raise sensitivity; if random notes appear, lower it.</p>
-        <div class="meter"><i id="slev"></i></div><p id="sheard" class="heard">&nbsp;</p>
+      <section class="card" id="micsec"><h2>Microphone check</h2>
+        <p class="muted">For an acoustic piano. Start the microphone, then run the check: it asks for a few notes and tells you what it heard.</p>
+        <div class="meter"><i id="slev"></i></div><p class="muted small" id="slevt">&nbsp;</p><p id="sheard" class="heard">&nbsp;</p>
         <div class="kbwrap"><div id="skb"></div></div>
+        <div class="row wrap"><button class="btn primary" id="mtest">Run the 1-minute check</button><button class="btn" id="mrec">Record a 20-second test clip</button><span class="muted small" id="mtune"></span><button class="btn ghost sm" id="mtreset">Reset tuning</button></div>
+        <div id="mtestbox"></div>
+        <details class="mtips"><summary>Tips if notes are missed</summary><ul>
+          <li>Put the laptop on the music stand (or on top of an upright), mic side towards the strings, about 50 cm away.</li>
+          <li>Windows: Settings → System → Sound → your microphone → turn <b>off</b> “Audio enhancements” / “Voice focus” / “Noise suppression”. These treat piano as noise.</li>
+          <li>Mac: while Tonleiter uses the mic, open Control Center → Mic Mode → <b>Standard</b> (not Voice Isolation).</li>
+          <li>Close other apps that use the microphone (Zoom, Teams, Discord).</li>
+          <li>Low bass notes are the hardest for laptop mics. If they're missed, move the laptop towards the left side of the piano.</li>
+          <li>Still stuck on a note in wait mode? Press <b>→</b> or “Skip” to move on.</li>
+        </ul></details>
         <label class="fld">Sensitivity <input type="range" id="sgate" min="0" max="1" step="0.01"></label>
         <label class="fld">Tuning A4 = <output id="sa4v">${st.a4}</output> Hz <input type="range" id="sa4" min="425" max="450" step="1" value="${st.a4}"></label>
         <label class="fld">Mic delay correction <output id="slatv">${Math.round(st.latency * 1000)}</output> ms <input type="range" id="slat" min="0" max="0.15" step="0.005" value="${st.latency}"></label>
@@ -801,8 +826,8 @@
     $('#sgate').value = g2s(st.gate);
     $('#sgate').oninput = e => { I.setGate(s2g(+e.target.value)); T.save(); };
     $('#sa4').oninput = e => { I.setA4(+e.target.value); $('#sa4v').textContent = e.target.value; T.save(); };
-    $('#slat').oninput = e => { st.latency = +e.target.value; if (I.mic) I.mic.tracker.latency = st.latency; $('#slatv').textContent = Math.round(st.latency * 1000); T.save(); };
-    $('#slen').onchange = e => { st.lenient = e.target.checked; T.save(); };
+    $('#slat').oninput = e => { st.latency = +e.target.value; if (I.mic) I.mic.listener.latency = st.latency; $('#slatv').textContent = Math.round(st.latency * 1000); T.save(); };
+    $('#slen').onchange = e => { st.lenient = e.target.checked; if (I.mic) I.mic.listener.lenient = st.lenient; T.save(); };
     $('#svol').oninput = e => { T.setVolume(+e.target.value); T.save(); };
     $('#smet').oninput = e => { st.met = +e.target.value; T.save(); };
     $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
@@ -814,7 +839,58 @@
     $('#smidi').onclick = async () => { const ok = await I.startMidi(); $('#smidis').textContent = ok ? (I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'MIDI ready — no device found. Plug in and turn on the piano.') : 'This browser has no Web MIDI (use Chrome or Edge).'; };
     if (I.midi) $('#smidis').textContent = I.midiNames.length ? 'Connected: ' + I.midiNames.join(', ') : 'No MIDI device found.';
     const off = I.on(ev => { kb.flash(ev.midi, 'ok'); $('#sheard').textContent = 'Heard ' + T.name(ev.midi) + (ev.src === 'mic' ? '' : ' (' + ev.src + ')'); });
-    let raf = 0; const lev = () => { const l = I.level || 0; $('#slev').style.width = Math.min(100, Math.sqrt(l) * 400) + '%'; $('#slev').classList.toggle('gate', l > S.settings.gate); raf = requestAnimationFrame(lev); }; lev();
+    let raf = 0, levT = 0; const lev = () => {
+      if (!$('#slev')) return;
+      const l = I.level || 0; $('#slev').style.width = Math.min(100, Math.sqrt(l) * 400) + '%'; $('#slev').classList.toggle('gate', l > S.settings.gate);
+      if (performance.now() - levT > 400) {
+        levT = performance.now();
+        const fr = I.lastFrame, nz = I.mic && I.mic.listener ? I.mic.listener.noiseRms : 0;
+        $('#slevt').textContent = !I.mic ? 'Microphone is off.' : l > 0.5 ? 'Very loud — move the laptop a bit further away.' : nz > 0.01 ? 'The room is noisy (fan, music, talking) — quieter is better.' : l < S.settings.gate ? 'Quiet. Play a note — the bar should jump.' : 'Hearing sound.';
+        const tn = I.mic && I.mic.listener ? I.mic.listener.tune : (S.settings.tune || 0);
+        $('#mtune').textContent = 'Piano tuning: ' + (Math.abs(tn) < 4 ? 'in tune' : (tn > 0 ? '+' : '') + Math.round(tn) + ' cents (learnt as you play)');
+      }
+      raf = requestAnimationFrame(lev);
+    }; lev();
+    $('#mtreset').onclick = () => { I.resetTune(); T.save(); T.toast('Tuning reset — it is learnt again from the next notes you play.'); };
+    // guided check: a few notes, chords and a repeated note, like wait mode
+    $('#mtest').onclick = async () => {
+      if (!I.mic && !(await I.startMic())) return;
+      const box = $('#mtestbox'), N = T.name, tests = [
+        { say: 'Play middle C', exp: [60] }, { say: 'Play the E above it', exp: [64] }, { say: 'Play G', exp: [67] }, { say: 'Play the C above (C5)', exp: [72] },
+        { say: 'Left hand: play the low A (A2)', exp: [45] }, { say: 'Left hand: play E3', exp: [52] },
+        { say: 'Play the chord C – E – G together', exp: [60, 64, 67] },
+        { say: 'Play E5 (top note of Für Elise)', exp: [76] }, { say: 'And E5 again', exp: [76] }];
+      const res = []; $('#mtest').disabled = true;
+      for (const t of tests) {
+        box.innerHTML = `<p class="mstep"><b>${t.say}</b> <span class="muted">(${t.exp.map(N).join(' + ')})</span></p><ol class="mres">${res.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${r.t.exp.map(N).join('+')} ${r.ok ? '✓' : '✗ not heard' + (r.heard.length ? ' (heard ' + r.heard.map(N).join(', ') + ')' : '')}</li>`).join('')}</ol>`;
+        const r = await new Promise(done => {
+          const got = new Set(), heard = []; let t0 = 0, timer;
+          I.expect(t.exp);
+          const off = I.on(ev => {
+            if (ev.src !== 'mic' && ev.src !== 'midi') return;
+            if (t.exp.includes(ev.midi) && ev.kind !== 'other') { got.add(ev.midi); t0 = t0 || performance.now(); if (t.exp.every(x => got.has(x))) { off(); clearTimeout(timer); done({ t, ok: true, heard }); } }
+            else heard.push(ev.midi);
+          });
+          timer = setTimeout(() => { off(); done({ t, ok: false, heard }); }, 7000);
+        });
+        res.push(r);
+        I.expect([]); await new Promise(z => setTimeout(z, 500));
+      }
+      const ok = res.filter(r => r.ok).length, lowBad = res.slice(4, 6).some(r => !r.ok);
+      box.innerHTML = `<p><b>${ok} of ${res.length} heard.</b> ${ok === res.length ? 'Your microphone hears the piano well.' : ok >= res.length - 2 ? (lowBad ? 'Low notes are the weak spot — move the laptop towards the bass end of the piano.' : 'Mostly fine. Wait mode has a Skip button for the odd missed note.') : 'Many notes were missed — check the tips below, then try again. You can also record a test clip and send it to Claude.'}</p><ol class="mres">${res.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${r.t.exp.map(N).join('+')} ${r.ok ? '✓' : '✗ not heard' + (r.heard.length ? ' (heard ' + r.heard.map(N).join(', ') + ')' : '')}</li>`).join('')}</ol>`;
+      $('#mtest').disabled = false;
+    };
+    // record a raw clip to send for tuning the listener to this piano and room
+    $('#mrec').onclick = async () => {
+      if (!I.mic && !(await I.startMic())) return;
+      const box = $('#mtestbox'), b = $('#mrec'); b.disabled = true;
+      for (let k = 3; k > 0; k--) { box.innerHTML = `<p class="mstep">Recording starts in <b>${k}</b>… Then play: the C major scale up and down (right hand), the chord C–E–G, and the first two bars of Für Elise.</p>`; await new Promise(z => setTimeout(z, 1000)); }
+      const t0 = performance.now(), tick = setInterval(() => { box.innerHTML = `<p class="mstep"><b>● Recording</b> ${Math.round((performance.now() - t0) / 1000)} / 20 s — play now. <button class="btn sm ghost" id="mrecstop">Stop early</button></p>`; const st2 = $('#mrecstop'); if (st2) st2.onclick = () => I.stopRecord(); }, 250);
+      const clip = await I.record(20); clearInterval(tick); b.disabled = false;
+      if (!clip || !clip.samples.length) { box.innerHTML = '<p>Nothing was recorded.</p>'; return; }
+      const url = URL.createObjectURL(T.wav(clip.samples, clip.sr));
+      box.innerHTML = `<p><b>Done.</b> <a class="btn primary sm" href="${url}" download="tonleiter-mic-test.wav">Download tonleiter-mic-test.wav</a></p><p class="muted small">Send this file to Claude in the Learn Piano project, so the listening can be tuned to your piano and room. The clip stays on this device until you send it.</p>`;
+    };
     $('#cadd').onclick = () => {
       let title = $('#ctitle').value.trim(), abc = $('#cabc').value.trim(), tips = [];
       if (abc.startsWith('{')) { try { const pk = JSON.parse(abc); abc = pk.abc || ''; title = title || pk.title; tips = pk.tips || []; } catch (e) { $('#cmsg').textContent = 'That floor pack is not valid JSON.'; return; } }

@@ -70,7 +70,7 @@
   I.on = fn => { I.listeners.add(fn); return () => I.listeners.delete(fn); };
   I.emit = ev => { T.emit('note', ev); [...I.listeners].forEach(f => { try { f(ev); } catch (e) { console.error(e); } }); };
   I.noteOn = (midi, src, t) => { I.emit({ midi, src, t: t != null ? t : T.now(), on: true }); };
-  I.expect = arr => { I.expected = arr || []; if (I.mic && I.mic.tracker) I.mic.tracker.setExpected(I.expected); };
+  I.expect = arr => { I.expected = arr || []; if (I.mic && I.mic.listener) I.mic.listener.setExpected(I.expected); };
   I.status = () => I.mic ? 'mic' : (I.midi && I.midiNames.length ? 'midi' : 'keys');
   // MIDI
   I.startMidi = async () => {
@@ -96,38 +96,69 @@
   };
   // Microphone
   I.startMic = () => I._micP || (I._micP = I._startMic().finally(() => { I._micP = null; }));
+  // the microphone is read sample by sample (AudioWorklet; ScriptProcessor in older browsers) and fed to the Listener
+  const TAP = `class Tap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(inp){const c=inp[0]&&inp[0][0];if(c){for(let i=0;i<c.length;i++){this.b[this.n++]=c[i];if(this.n===1024){this.port.postMessage({buf:this.b,t:currentTime+i/sampleRate},[this.b.buffer]);this.b=new Float32Array(1024);this.n=0}}}return true}}registerProcessor('tl-tap',Tap);`;
   I._startMic = async () => {
     const c = T.audio();
     if (I.mic) return true;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
       const src = c.createMediaStreamSource(stream);
-      const engine = new T.PitchEngine(c.sampleRate, { a4: S.settings.a4, gate: S.settings.gate });
-      if (I.range) engine.setRange(I.range[0], I.range[1]);
-      const an = c.createAnalyser(); an.fftSize = engine.long.n; an.smoothingTimeConstant = 0;
-      src.connect(an);
-      const buf = new Float32Array(an.fftSize);
-      const tracker = new T.NoteTracker(engine, {
-        latency: S.settings.latency,
+      const st = S.settings;
+      const listener = new T.Listener(c.sampleRate, {
+        a4: st.a4, gate: st.gate, lenient: st.lenient, latency: st.latency, tune: st.tune || 0,
         onNote: ev => {
           // drop our own speaker sound and metronome clicks
-          if (selfPlayed.some(s => (s.m === ev.midi || (s.m === -1 && ev.kind === 'steady')) && Math.abs(s.t - ev.t) < 0.25)) return;
-          if (selfPlayed.some(s => s.m === -1 && Math.abs(s.t - ev.t) < 0.06) && !I.expected.includes(ev.midi)) return;
-          I.emit({ midi: ev.midi, src: 'mic', t: ev.t, on: true, s: ev.s, peers: ev.peers });
+          if (selfPlayed.some(s => s.m === ev.midi && Math.abs(s.t - ev.t) < 0.25)) return;
+          if (ev.kind === 'other' && selfPlayed.some(s => s.m === -1 && Math.abs(s.t - ev.t) < 0.06)) return;
+          I.emit({ midi: ev.midi, src: 'mic', t: ev.t, on: true, s: ev.s, kind: ev.kind, peers: ev.peers });
         },
-        onFrame: (fr) => { I.level = fr.rms; I.lastFrame = fr; }
+        onFrame: fr => { I.level = fr.rms; I.lastFrame = fr; }
       });
-      tracker.setExpected(I.expected);
-      I.mic = { stream, src, an, buf, engine, tracker, run: true };
-      const loop = () => { if (!I.mic || !I.mic.run) return; an.getFloatTimeDomainData(buf); tracker.feed(buf, c.currentTime); requestAnimationFrame(loop); };
-      requestAnimationFrame(loop);
+      listener.setExpected(I.expected);
+      if (I.range) listener.setRange(I.range[0], I.range[1]);
+      const sink = c.createGain(); sink.gain.value = 0; sink.connect(c.destination);
+      const feed = (buf, t) => {
+        listener.push(buf, t);
+        if (I.rec) { I.rec.chunks.push(buf.slice ? buf.slice() : Float32Array.from(buf)); I.rec.n += buf.length; if (I.rec.n >= I.rec.max) { const r = I.rec; I.rec = null; r.done(); } }
+        if (Math.abs(listener.tune - (st.tune || 0)) > 2 && performance.now() - (I._tuneSaved || 0) > 10000) { st.tune = Math.round(listener.tune); I._tuneSaved = performance.now(); T.save(); }
+      };
+      let node = null;
+      try {
+        if (!c.audioWorklet) throw new Error('no worklet');
+        const url = URL.createObjectURL(new Blob([TAP], { type: 'application/javascript' }));
+        await c.audioWorklet.addModule(url);
+        node = new AudioWorkletNode(c, 'tl-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+        node.port.onmessage = e => feed(e.data.buf, e.data.t);
+      } catch (err) {
+        node = c.createScriptProcessor(1024, 1, 1);
+        node.onaudioprocess = e => feed(e.inputBuffer.getChannelData(0).slice(), c.currentTime);
+      }
+      src.connect(node); node.connect(sink);
+      I.mic = { stream, src, node, sink, listener, run: true, sr: c.sampleRate };
       T.emit('input'); return true;
     } catch (e) { T.toast('Microphone unavailable: ' + (e.message || e.name)); return false; }
   };
-  I.stopMic = () => { if (!I.mic) return; I.mic.run = false; I.mic.stream.getTracks().forEach(t => t.stop()); I.mic = null; T.emit('input'); };
-  I.setGate = g => { S.settings.gate = g; if (I.mic) I.mic.engine.gate = g; };
-  I.setA4 = a => { S.settings.a4 = a; if (I.mic) I.mic.engine.setA4(a); };
-  I.setRange = (lo, hi) => { I.range = [lo, hi]; if (I.mic) I.mic.engine.setRange(lo, hi); };
+  // record the raw microphone signal (for a test clip J can send)
+  I.record = secs => new Promise(res => {
+    if (!I.mic) return res(null);
+    const rec = { chunks: [], n: 0, max: Math.round(secs * I.mic.sr), sr: I.mic.sr };
+    rec.done = () => { const a = new Float32Array(rec.n); let o = 0; for (const ch of rec.chunks) { a.set(ch, o); o += ch.length; } res({ samples: a, sr: rec.sr }); };
+    I.rec = rec;
+  });
+  T.wav = (samples, sr) => {   // 16-bit mono WAV
+    const n = samples.length, buf = new ArrayBuffer(44 + 2 * n), v = new DataView(buf), w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + 2 * n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, 2 * n, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + 2 * i, Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32767))), true);
+    return new Blob([buf], { type: 'audio/wav' });
+  };
+  I.stopRecord = () => { if (I.rec) { const r = I.rec; I.rec = null; r.done(); } };
+  I.stopMic = () => { if (!I.mic) return; I.mic.run = false; try { I.mic.src.disconnect(); I.mic.node.disconnect(); I.mic.sink.disconnect(); } catch (e) { } I.mic.stream.getTracks().forEach(t => t.stop()); I.mic = null; T.emit('input'); };
+  I.setGate = g => { S.settings.gate = g; if (I.mic) I.mic.listener.gate = g; };
+  I.setA4 = a => { S.settings.a4 = a; if (I.mic) I.mic.listener.setA4(a); };
+  I.resetTune = () => { S.settings.tune = 0; if (I.mic) { I.mic.listener.tune = 0; I.mic.listener.tuneHist = []; I.mic.listener.circ = []; } };
+  I.setRange = (lo, hi) => { I.range = [lo, hi]; if (I.mic) I.mic.listener.setRange(lo, hi); };
   // Computer keyboard: a w s e d f t g y h u j k o l p ; '
   const KMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16, "'": 17 };
   window.addEventListener('keydown', e => {
@@ -291,6 +322,12 @@
     // ---- wait mode: the cursor waits for the right notes ----
     startWait() {
       const sc = this.sc; let i = 0, got = new Set(), prev = new Set();
+      this.res.skipped = 0;
+      const next = () => {
+        const s = this.steps[i];
+        sc.unmark('n-cur'); sc.mark(s.act, 'n-ok'); prev = new Set(s.act.map(n => n.midi)); i++;
+        setTimeout(() => this.alive && show(), 40);
+      };
       const show = () => {
         sc.unmark('n-cur'); const s = this.steps[i];
         if (!s) return this.stop();
@@ -298,41 +335,31 @@
         got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
         if (this.o.onStep) this.o.onStep(i, this.steps.length);
       };
+      // the mic didn't hear it: move on without a mistake (counted, so stars stay honest)
+      this.skip = () => {
+        const s = this.steps[i]; if (!this.alive || !s) return;
+        const left = s.act.filter(n => !got.has(n.midi)).length;
+        this.res.correct += left; this.res.skipped += left;
+        next();
+      };
       this.off = I.on(ev => {
         if (!this.alive) return;
         const s = this.steps[i]; if (!s) return;
         const exp = s.act.map(n => n.midi);
         let m = ev.midi;
-        if (!exp.includes(m) && ev.src === 'mic' && S.settings.lenient) { const alt = exp.find(x => !got.has(x) && (x - m) % 12 === 0); if (alt != null) m = alt; }
-        if (exp.includes(m)) {
+        if (ev.src === 'mic' && ev.kind !== 'other' && !exp.includes(m) && S.settings.lenient) { const alt = exp.find(x => !got.has(x) && (x - m) % 12 === 0); if (alt != null) m = alt; }
+        if (exp.includes(m) && !(ev.src === 'mic' && ev.kind === 'other')) {
           if (got.has(m)) return;
           got.add(m); this.res.correct++; if (this.o.piano) this.o.piano.flash(ev.midi, 'ok');
-          if (exp.every(x => got.has(x))) {
-            sc.unmark('n-cur'); sc.mark(s.act, 'n-ok'); prev = new Set(exp); i++;
-            s.act.forEach(n => T.noteStat(n.midi, !this.stepBad));
-            setTimeout(() => this.alive && show(), 40);
-          }
+          if (exp.every(x => got.has(x))) { s.act.forEach(n => T.noteStat(n.midi, !this.stepBad)); next(); }
         } else {
-          // other-hand notes never count as mistakes
-          if (s.notes.some(n => n.midi === ev.midi)) return;
-          const flag = () => {
+          if (s.notes.some(n => n.midi === ev.midi)) return;   // other-hand notes never count as mistakes
+          T.judgeWrong(ev, { exp, prev }, () => {
             this.res.wrong++; this.barMiss(s.mm); this.stepBad = true;
             if (this.o.piano) this.o.piano.flash(ev.midi, 'bad');
             sc.mark(s.act, 'n-bad'); setTimeout(() => sc.unmark('n-bad'), 350);
             if (this.o.onWrong) this.o.onWrong(ev.midi, s);
-          };
-          if (ev.src !== 'mic') return flag();
-          // microphone: ignore ringing notes, their overtones and side-detections next to real notes
-          const near = [...exp, ...prev, ...s.notes.map(n => n.midi)];
-          if (ev.s < 0.5 || prev.has(ev.midi) || near.some(q => T.HARM.includes(ev.midi - q))) return;
-          const prevSnap = new Set(prev);
-          setTimeout(() => {
-            if (!this.alive) return;
-            const peers = ev.peers ? [...ev.peers] : [];
-            if (peers.some(q => q !== ev.midi && (Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q)))) return;
-            if ([...prevSnap, ...exp].some(q => T.HARM.includes(ev.midi - q))) return;
-            flag();
-          }, 150);
+          });
         }
       });
       show();
@@ -374,12 +401,11 @@
           else if (ev.t > T0 - 0.2) {
             const near = exp.find(e => Math.abs(ev.t - e.t) < win * 1.5 && e.n.midi === ev.midi);
             if (near) return;
-            if (ev.src === 'mic') {
-              const around = exp.filter(e => Math.abs(ev.t - e.t) < 1.2).map(e => e.n.midi);
-              if (ev.s < 0.5 || around.some(q => Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q))) return;
-            }
-            this.res.wrong++; if (o.piano) o.piano.flash(ev.midi, 'bad');
-            const cur = this.steps.find(s => s.at > ev.t - win) || this.steps[this.steps.length - 1]; this.barMiss(cur.mm);
+            const around = exp.filter(e => Math.abs(ev.t - e.t) < 1.2).map(e => e.n.midi);
+            T.judgeWrong(ev, { exp: around, prev: [] }, () => {
+              this.res.wrong++; if (o.piano) o.piano.flash(ev.midi, 'bad');
+              const cur = this.steps.find(s => s.at > ev.t - win) || this.steps[this.steps.length - 1]; this.barMiss(cur.mm);
+            });
           }
         });
         this.exp = exp; this.win = win;
@@ -405,17 +431,14 @@
   }
 
   // Decide whether an unexpected note is a real mistake. ctx: {exp:[midi], prev:Set|[], sounding:[midi], alive:()=>bool}
+  // Decide whether an unexpected note is a real mistake. The listener only reports clear notes that weren't
+  // expected ('other'); ringing notes, overtones and side-peaks are already filtered there.
   T.judgeWrong = (ev, ctx, flag) => {
     if (ev.src !== 'mic') return flag();
-    const prev = [...(ctx.prev || [])], near = [...ctx.exp, ...prev, ...(ctx.sounding || [])];
-    if (ev.s < 0.5 || prev.includes(ev.midi) || near.some(q => T.HARM.includes(ev.midi - q))) return;
-    setTimeout(() => {
-      if (ctx.alive && !ctx.alive()) return;
-      const peers = ev.peers ? [...ev.peers] : [];
-      if (peers.some(q => q !== ev.midi && (Math.abs(q - ev.midi) <= 2 || T.HARM.includes(ev.midi - q)))) return;
-      if ([...prev, ...ctx.exp].some(q => T.HARM.includes(ev.midi - q))) return;
-      flag();
-    }, 150);
+    if (ev.kind !== 'other') return;
+    const prev = [...(ctx.prev || [])];
+    if (prev.includes(ev.midi) || (S.settings.lenient && ctx.exp.some(q => (q - ev.midi) % 12 === 0))) return;
+    flag();
   };
   T.Session = Session;
   T.scoreOf = res => res.total ? Math.max(0, Math.round(100 * (res.correct - 0.5 * res.wrong) / res.total)) : 0;
