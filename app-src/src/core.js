@@ -29,9 +29,27 @@
   // ================= AUDIO =================
   let ctx = null, master = null, pianoWave = null;
   const volOK = v => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1) ? v : 0.8;
+  // Is something playing or listening right now? Then the sound engine must not be rebuilt.
+  T.busy = () => !!((T._sess && T._sess.alive) || (T._game && T._game.alive) || (T._runner && T._runner.state && (st => st && !st.over)(T._runner.state())));
+  let broken = false;
+  // Another program can take the speaker (exclusive mode, headphones switching, a video call…). Chrome then keeps a
+  // silent sound engine. Throw it away and build a fresh one; restart the microphone if it was on.
+  T.resetAudio = () => {
+    if (T.busy()) return false;
+    const micOn = !!I.mic;
+    if (micOn) I.stopMic();
+    if (ctx) { const old = ctx; try { old.close().catch(() => { }); } catch (e) { } }
+    ctx = null; master = null; broken = false;
+    T.audio();
+    if (micOn) I.startMic();
+    return true;
+  };
   T.audio = () => {
+    if (ctx && (broken || ctx.state === 'closed') && !T.busy()) { T.resetAudio(); return ctx; }
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      ctx.addEventListener && ctx.addEventListener('error', () => { broken = true; });          // the speaker failed
+      ctx.onstatechange = () => { if (ctx && ctx.state === 'interrupted') broken = true; };    // another app took the audio
       S.settings.vol = volOK(S.settings.vol);
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
       master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
@@ -44,11 +62,20 @@
     return ctx;
   };
   // browsers only start sound after a tap or key press: wake the sound engine on every one
-  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (!ctx) return; if (broken && !T.busy()) T.resetAudio(); else if (ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  // speakers or headphones changed: rebuild before the next sound
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { broken = true; });
+  // back from another app (music, video…): if the sound engine isn't listening to the mic, start it fresh
+  let away = 0;
+  window.addEventListener('blur', () => { away = performance.now(); });
+  const back = () => { if (!ctx || T.busy()) return; if (broken || (!I.mic && away && performance.now() - away > 1500)) T.resetAudio(); away = 0; };
+  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); else away = performance.now(); });
   T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
   T.setSpeaker = async id => { S.settings.sink = id; T.save(); const c = T.audio(); if (c.setSinkId) { try { await c.setSinkId(id || ''); return true; } catch (e) { return false; } } return false; };
   // plays C-E-G-C and says what the sound engine is doing
   T.testSound = async () => {
+    T.resetAudio();
     const c = T.audio(); try { await c.resume(); } catch (e) { }
     if (S.settings.vol < 0.05) T.setVolume(0.8);
     [60, 64, 67, 72].forEach((m, i) => T.playNote(m, c.currentTime + 0.05 + i * 0.22, 0.5, 0.9));

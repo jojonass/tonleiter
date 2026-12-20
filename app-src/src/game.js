@@ -295,7 +295,7 @@
     const tickFx = () => { fx.clearRect(0, 0, cv.width, cv.height); parts = parts.filter(p => p.life > 0); for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.35 * (cv.width / 800); p.life -= 0.022; fx.globalAlpha = Math.max(0, p.life); fx.fillStyle = p.c; fx.fillRect(p.x, p.y, p.s, p.s); } fx.globalAlpha = 1; fxRaf = parts.length ? requestAnimationFrame(tickFx) : 0; };
     const pop = (txt, cls, i) => { const p = $('#gpop'); if (!p) return; p.textContent = txt; p.className = 'pop show ' + cls; const g = geo; p.style.left = Math.min(92, (g.sw * (i + 1)) / g.W * 100) + '%'; clearTimeout(p._t); p._t = setTimeout(() => p.className = 'pop', 600); };
 
-    const game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
+    const game = T._game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
     current = game;
     if ($('#gbpm')) $('#gbpm').oninput = e => { $('#gbpmv').textContent = e.target.value; $('#ggo').textContent = 'Start at ' + e.target.value + ' bpm'; $('#gclock').textContent = e.target.value; };
     if (!$('#ggo')) return;

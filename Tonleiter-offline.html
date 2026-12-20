@@ -1906,9 +1906,27 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   // ================= AUDIO =================
   let ctx = null, master = null, pianoWave = null;
   const volOK = v => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1) ? v : 0.8;
+  // Is something playing or listening right now? Then the sound engine must not be rebuilt.
+  T.busy = () => !!((T._sess && T._sess.alive) || (T._game && T._game.alive) || (T._runner && T._runner.state && (st => st && !st.over)(T._runner.state())));
+  let broken = false;
+  // Another program can take the speaker (exclusive mode, headphones switching, a video call…). Chrome then keeps a
+  // silent sound engine. Throw it away and build a fresh one; restart the microphone if it was on.
+  T.resetAudio = () => {
+    if (T.busy()) return false;
+    const micOn = !!I.mic;
+    if (micOn) I.stopMic();
+    if (ctx) { const old = ctx; try { old.close().catch(() => { }); } catch (e) { } }
+    ctx = null; master = null; broken = false;
+    T.audio();
+    if (micOn) I.startMic();
+    return true;
+  };
   T.audio = () => {
+    if (ctx && (broken || ctx.state === 'closed') && !T.busy()) { T.resetAudio(); return ctx; }
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      ctx.addEventListener && ctx.addEventListener('error', () => { broken = true; });          // the speaker failed
+      ctx.onstatechange = () => { if (ctx && ctx.state === 'interrupted') broken = true; };    // another app took the audio
       S.settings.vol = volOK(S.settings.vol);
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
       master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
@@ -1921,11 +1939,20 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     return ctx;
   };
   // browsers only start sound after a tap or key press: wake the sound engine on every one
-  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (!ctx) return; if (broken && !T.busy()) T.resetAudio(); else if (ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  // speakers or headphones changed: rebuild before the next sound
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { broken = true; });
+  // back from another app (music, video…): if the sound engine isn't listening to the mic, start it fresh
+  let away = 0;
+  window.addEventListener('blur', () => { away = performance.now(); });
+  const back = () => { if (!ctx || T.busy()) return; if (broken || (!I.mic && away && performance.now() - away > 1500)) T.resetAudio(); away = 0; };
+  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); else away = performance.now(); });
   T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
   T.setSpeaker = async id => { S.settings.sink = id; T.save(); const c = T.audio(); if (c.setSinkId) { try { await c.setSinkId(id || ''); return true; } catch (e) { return false; } } return false; };
   // plays C-E-G-C and says what the sound engine is doing
   T.testSound = async () => {
+    T.resetAudio();
     const c = T.audio(); try { await c.resume(); } catch (e) { }
     if (S.settings.vol < 0.05) T.setVolume(0.8);
     [60, 64, 67, 72].forEach((m, i) => T.playNote(m, c.currentTime + 0.05 + i * 0.22, 0.5, 0.9));
@@ -3217,7 +3244,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     $('#stest').onclick = async () => {
       const r = await T.testSound(); $('#svol').value = S.settings.vol;
       $('#stestr').innerHTML = r.state === 'running'
-        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here.`
+        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here. If sound stops whenever another program plays audio: Windows Sound settings → your speaker → Properties → Advanced → untick “Allow applications to take exclusive control of this device”.`
         : `The browser hasn't allowed sound yet (state: ${esc(r.state)}). Click Test sound again.`;
     };
     T.speakers().then(list => { const sel = $('#sspk'); if (!sel) return; list.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Speaker ' + (sel.options.length); if (d.deviceId === S.settings.sink) o.selected = true; sel.appendChild(o); }); });
@@ -3651,7 +3678,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const tickFx = () => { fx.clearRect(0, 0, cv.width, cv.height); parts = parts.filter(p => p.life > 0); for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.35 * (cv.width / 800); p.life -= 0.022; fx.globalAlpha = Math.max(0, p.life); fx.fillStyle = p.c; fx.fillRect(p.x, p.y, p.s, p.s); } fx.globalAlpha = 1; fxRaf = parts.length ? requestAnimationFrame(tickFx) : 0; };
     const pop = (txt, cls, i) => { const p = $('#gpop'); if (!p) return; p.textContent = txt; p.className = 'pop show ' + cls; const g = geo; p.style.left = Math.min(92, (g.sw * (i + 1)) / g.W * 100) + '%'; clearTimeout(p._t); p._t = setTimeout(() => p.className = 'pop', 600); };
 
-    const game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
+    const game = T._game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
     current = game;
     if ($('#gbpm')) $('#gbpm').oninput = e => { $('#gbpmv').textContent = e.target.value; $('#ggo').textContent = 'Start at ' + e.target.value + ' bpm'; $('#gclock').textContent = e.target.value; };
     if (!$('#ggo')) return;

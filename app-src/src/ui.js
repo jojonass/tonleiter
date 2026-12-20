@@ -863,7 +863,7 @@
     $('#stest').onclick = async () => {
       const r = await T.testSound(); $('#svol').value = S.settings.vol;
       $('#stestr').innerHTML = r.state === 'running'
-        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here.`
+        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here. If sound stops whenever another program plays audio: Windows Sound settings → your speaker → Properties → Advanced → untick “Allow applications to take exclusive control of this device”.`
         : `The browser hasn't allowed sound yet (state: ${esc(r.state)}). Click Test sound again.`;
     };
     T.speakers().then(list => { const sel = $('#sspk'); if (!sel) return; list.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Speaker ' + (sel.options.length); if (d.deviceId === S.settings.sink) o.selected = true; sel.appendChild(o); }); });
