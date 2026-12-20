@@ -385,7 +385,7 @@
   function practiceTab(f, el) {
     reset();
     const p = f.piece, s = T.fs(f.id);
-    const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true }, T.practicePrefs || {});
+    const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true, guide: true }, T.practicePrefs || {});
     el.innerHTML = `<div class="practice">
       <div class="pbar card">
         <div class="seg" id="pmode">${[['listen', 'Listen'], ['wait', 'Wait mode'], ['play', 'Play-along']].map(([k, l]) => `<button data-v="${k}" class="${st.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -393,6 +393,7 @@
         <label class="fld">Bars <select id="pfrom"></select>–<select id="pto"></select></label>
         <label class="fld tempo">Tempo <input type="range" id="ptempo" min="0.3" max="1.2" step="0.05" value="${st.tempo}"><output id="ptv"></output></label>
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
+        <label class="fld chk" id="pguidew" title="The app plays your notes with you. With the microphone this run isn't scored, because the app can't tell your piano from its own sound."><input type="checkbox" id="pguide" ${st.guide ? 'checked' : ''}> Play my notes too</label>
         <button class="btn primary" id="pgo">Start</button>
       </div>
       <div class="pstatus"><span id="pmsg"></span><button class="btn sm ghost" id="pskip" hidden title="Right arrow">Didn't hear it? Skip →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
@@ -418,11 +419,14 @@
     const inputMsg = () => { const s = I.status(); $('#pin').innerHTML = s === 'mic' ? '<b class="dot live"></b> Listening via microphone' : s === 'midi' ? '<b class="dot live"></b> MIDI: ' + esc(I.midiNames[0] || 'connected') : '<b class="dot"></b> Keys / touch only · <a href="#settings">turn on the microphone</a>'; };
     inputMsg(); const offIn = T.on('input', inputMsg);
     const seg = (id, key, cb) => $$('#' + id + ' button').forEach(b => b.onclick = () => { st[key] = b.dataset.v; $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); T.practicePrefs = st; cb && cb(); });
-    seg('pmode', 'mode', () => { $('#ptempo').disabled = st.mode === 'wait'; });
+    seg('pmode', 'mode', () => { $('#ptempo').disabled = st.mode === 'wait'; guideVis(); });
     seg('phand', 'hand');
     $('#ptempo').disabled = st.mode === 'wait';
     $('#ptempo').oninput = e => { st.tempo = +e.target.value; tv(); T.practicePrefs = st; };
     $('#pmet').onchange = e => { st.met = e.target.checked; T.practicePrefs = st; };
+    $('#pguide').onchange = e => { st.guide = e.target.checked; T.practicePrefs = st; };
+    function guideVis() { const w = $('#pguidew'); if (w) w.hidden = st.mode !== 'play'; }
+    guideVis();
     $('#pfrom').onchange = e => { from = +e.target.value; if (to < from) { to = from; $('#pto').value = to; } preview(); };
     $('#pto').onchange = e => { to = +e.target.value; if (to < from) { from = to; $('#pfrom').value = from; } preview(); };
     const preview = () => { sc.clearMarks(); const first = sc.stepsFor(st.hand === 'both' ? hands : [st.hand], from, to)[0]; if (first) { sc.box(first.mm); sc.mark(first.act, 'n-next'); piano.setHints(first.act.map(n => [n.midi, S.settings.labels ? n.fing || '' : ''])); } };
@@ -435,7 +439,21 @@
       if (ev.src === 'mic') { const ok = !!(sess && ev.kind !== 'other'); $('#pheard').innerHTML = `Heard <b class="${ok ? 'ok' : ev.kind === 'other' ? 'bad' : ''}">${T.name(ev.midi)}</b>`; heardT = performance.now(); }
     });
     // skip a note the microphone missed; the button shows after 3 s on one step
-    const skipNow = () => { if (sess && sess.skip && st.mode === 'wait') { sess.skip(); $('#pskip').hidden = true; } };
+    let skips = 0;
+    const skipNow = () => {
+      if (!(sess && sess.skip && st.mode === 'wait')) return;
+      sess.skip(); $('#pskip').hidden = true; skips++;
+      if (skips === 2 && I.mic) offerSound();
+    };
+    // the microphone isn't hearing the piano: offer play-along with sound (notes + metronome, no mic needed)
+    const offerSound = () => {
+      if ($('#psound')) return;
+      const d = document.createElement('div'); d.className = 'psound card'; d.id = 'psound';
+      d.innerHTML = `<b>The microphone isn't hearing your piano well.</b> Play along with sound instead: the app plays the notes and the metronome, you play with it. <button class="btn primary sm" id="psgo">Play along with sound</button> <button class="btn ghost sm" id="psx">Keep waiting</button>`;
+      $('.pstatus').after(d);
+      $('#psx').onclick = () => d.remove();
+      $('#psgo').onclick = () => { d.remove(); stop(); st.mode = 'play'; st.guide = true; st.met = true; T.practicePrefs = st; $$('#pmode button').forEach(b => b.classList.toggle('on', b.dataset.v === 'play')); $('#pguide').checked = true; $('#pmet').checked = true; guideVis(); startStop(); };
+    };
     $('#pskip').onclick = skipNow;
     let watch = setInterval(() => {
       const b = $('#pskip'); if (!b) return clearInterval(watch);
@@ -450,7 +468,7 @@
       const hs = st.hand === 'both' ? hands : [st.hand];
       t0 = performance.now();
       $('#pgo').textContent = 'Stop'; $('#pgo').classList.add('stop');
-      sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, piano,
+      sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, guide: st.guide, piano,
         onStep: (i, n) => { $('#pmsg').textContent = (st.mode === 'wait' ? 'Waiting for you · ' : st.mode === 'listen' ? 'Listening · ' : 'Play along · ') + 'step ' + (i + 1) + ' of ' + n; },
         onEnd: (res, ss) => {
           const mins = (performance.now() - t0) / 60000; T.day().min += mins; T.save();
@@ -459,6 +477,7 @@
           const full = from === 0 && to === sc.bars - 1, all = hs.length === hands.length;
           const finished = st.mode === 'wait' ? res.correct >= res.total : res.done;
           if (!finished) { $('#pmsg').textContent = 'Stopped.'; return; }
+          if (ss && ss.unscored) { $('#pmsg').textContent = 'Played along with sound. Not scored: the app can’t hear you over its own notes. Untick “Play my notes too” to be scored.'; return; }
           results(f, sc, { mode: st.mode, res, full, all, tempo: st.tempo, from, to, hands: hs });
         } });
       T._sess = sess; sess.start();
@@ -792,7 +811,9 @@
           <li>Put the laptop on the music stand (or on top of an upright), mic side towards the strings, about 50 cm away.</li>
           <li>Windows: Settings → System → Sound → your microphone → turn <b>off</b> “Audio enhancements” / “Voice focus” / “Noise suppression”. These treat piano as noise.</li>
           <li>Mac: while Tonleiter uses the mic, open Control Center → Mic Mode → <b>Standard</b> (not Voice Isolation).</li>
+          <li>Acer laptops: open <b>Acer Purified.Voice</b> (or Acer Quick Panel / AcerSense) and turn off AI noise reduction / voice isolation for the microphone. Realtek Audio Console: turn off Noise Suppression and Beam Forming. These filter out piano notes.</li>
           <li>Close other apps that use the microphone (Zoom, Teams, Discord).</li>
+          <li>If it still misses notes, choose <b>Play-along</b> with “Play my notes too”: the app plays the notes and the metronome and you play with it, no microphone needed.</li>
           <li>Low bass notes are the hardest for laptop mics. If they're missed, move the laptop towards the left side of the piano.</li>
           <li>Still stuck on a note in wait mode? Press <b>→</b> or “Skip” to move on.</li>
         </ul></details>
@@ -942,7 +963,12 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); T.installEvt = e; header(); });
   window.addEventListener('appinstalled', () => { T.installEvt = null; header(); T.toast('Installed — find Tonleiter on your desktop or in your apps.'); });
   T.install = async () => { const e = T.installEvt; if (!e) { location.hash = 'settings'; return; } e.prompt(); try { await e.userChoice; } catch (x) { } T.installEvt = null; header(); };
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // a new version takes over → reload once, so the installed app is always current
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }));
+  }
   function boot() {
     route(); onboarding();
     // MIDI needs no gesture; the mic and audio do — start them on the first tap.

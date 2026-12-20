@@ -340,6 +340,7 @@
         const s = this.steps[i]; if (!this.alive || !s) return;
         const left = s.act.filter(n => !got.has(n.midi)).length;
         this.res.correct += left; this.res.skipped += left;
+        s.act.forEach(n => T.playNote(n.midi, 0, 0.5, 0.6));   // let J hear the note it moved past
         next();
       };
       this.off = I.on(ev => {
@@ -383,7 +384,10 @@
       const exp = [];
       this.steps.forEach(s => s.at = T0 + (s.start - fromBarStart) * spw);
       // synth: listen = everything selected; play-along = the other hand as accompaniment
-      const hearHands = o.mode === 'listen' ? o.hands : (S.settings.accompany && I.status() !== 'mic' ? ['R', 'L'].filter(h => !o.hands.includes(h)) : []);
+      // listen = everything selected; play-along = the other hand, plus your own notes when "Play my notes too" is on
+      const other = ['R', 'L'].filter(h => !o.hands.includes(h));
+      const hearHands = o.mode === 'listen' ? o.hands : o.guide ? ['R', 'L'] : (S.settings.accompany !== false ? other : []);
+      this.unscored = o.mode === 'play' && o.guide && I.status() === 'mic';
       if (hearHands.length) for (const n of sc.notes) if (hearHands.includes(n.hand) && n.mm >= o.from && n.mm <= o.to) T.playNote(n.midi, T0 + (n.start - fromBarStart) * spw, n.dur * spw * 0.95, 0.6);
       if (o.mode === 'play') {
         this.steps.forEach(s => s.act.forEach(n => exp.push({ n, s, t: s.at, hit: false })));
