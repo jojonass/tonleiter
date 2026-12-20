@@ -28,19 +28,35 @@
 
   // ================= AUDIO =================
   let ctx = null, master = null, pianoWave = null;
+  const volOK = v => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1) ? v : 0.8;
   T.audio = () => {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      S.settings.vol = volOK(S.settings.vol);
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-      master = ctx.createGain(); master.gain.value = S.settings.vol; master.connect(comp); comp.connect(ctx.destination);
+      master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
+      master.gain.value = S.settings.vol;
       const h = [0, 1, 0.6, 0.32, 0.24, 0.12, 0.09, 0.06, 0.035, 0.02, 0.015];
       pianoWave = ctx.createPeriodicWave(new Float32Array(h.length), Float32Array.from(h));
+      if (S.settings.sink && ctx.setSinkId) ctx.setSinkId(S.settings.sink).catch(() => { });
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => { });
     return ctx;
   };
+  // browsers only start sound after a tap or key press: wake the sound engine on every one
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
+  T.setSpeaker = async id => { S.settings.sink = id; T.save(); const c = T.audio(); if (c.setSinkId) { try { await c.setSinkId(id || ''); return true; } catch (e) { return false; } } return false; };
+  // plays C-E-G-C and says what the sound engine is doing
+  T.testSound = async () => {
+    const c = T.audio(); try { await c.resume(); } catch (e) { }
+    if (S.settings.vol < 0.05) T.setVolume(0.8);
+    [60, 64, 67, 72].forEach((m, i) => T.playNote(m, c.currentTime + 0.05 + i * 0.22, 0.5, 0.9));
+    const out = (await T.speakers()).find(d => d.deviceId === (c.sinkId || 'default')) || null;
+    return { state: c.state, vol: S.settings.vol, rate: c.sampleRate, speaker: out ? out.label : (c.sinkId ? 'chosen speaker' : 'Windows default speaker') };
+  };
   T.now = () => (ctx ? ctx.currentTime : performance.now() / 1000);
-  T.setVolume = v => { S.settings.vol = v; if (master) master.gain.value = v; };
+  T.setVolume = v => { S.settings.vol = volOK(v); if (master) master.gain.value = S.settings.vol; };
   const selfPlayed = [];
   T.playNote = (m, when, dur = 0.6, vel = 0.7) => {
     const c = T.audio(); when = Math.max(when || c.currentTime, c.currentTime);

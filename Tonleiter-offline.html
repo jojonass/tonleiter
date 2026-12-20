@@ -1905,19 +1905,35 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
 
   // ================= AUDIO =================
   let ctx = null, master = null, pianoWave = null;
+  const volOK = v => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1) ? v : 0.8;
   T.audio = () => {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      S.settings.vol = volOK(S.settings.vol);
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-      master = ctx.createGain(); master.gain.value = S.settings.vol; master.connect(comp); comp.connect(ctx.destination);
+      master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
+      master.gain.value = S.settings.vol;
       const h = [0, 1, 0.6, 0.32, 0.24, 0.12, 0.09, 0.06, 0.035, 0.02, 0.015];
       pianoWave = ctx.createPeriodicWave(new Float32Array(h.length), Float32Array.from(h));
+      if (S.settings.sink && ctx.setSinkId) ctx.setSinkId(S.settings.sink).catch(() => { });
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => { });
     return ctx;
   };
+  // browsers only start sound after a tap or key press: wake the sound engine on every one
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
+  T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
+  T.setSpeaker = async id => { S.settings.sink = id; T.save(); const c = T.audio(); if (c.setSinkId) { try { await c.setSinkId(id || ''); return true; } catch (e) { return false; } } return false; };
+  // plays C-E-G-C and says what the sound engine is doing
+  T.testSound = async () => {
+    const c = T.audio(); try { await c.resume(); } catch (e) { }
+    if (S.settings.vol < 0.05) T.setVolume(0.8);
+    [60, 64, 67, 72].forEach((m, i) => T.playNote(m, c.currentTime + 0.05 + i * 0.22, 0.5, 0.9));
+    const out = (await T.speakers()).find(d => d.deviceId === (c.sinkId || 'default')) || null;
+    return { state: c.state, vol: S.settings.vol, rate: c.sampleRate, speaker: out ? out.label : (c.sinkId ? 'chosen speaker' : 'Windows default speaker') };
+  };
   T.now = () => (ctx ? ctx.currentTime : performance.now() / 1000);
-  T.setVolume = v => { S.settings.vol = v; if (master) master.gain.value = v; };
+  T.setVolume = v => { S.settings.vol = volOK(v); if (master) master.gain.value = S.settings.vol; };
   const selfPlayed = [];
   T.playNote = (m, when, dur = 0.6, vel = 0.7) => {
     const c = T.audio(); when = Math.max(when || c.currentTime, c.currentTime);
@@ -2725,6 +2741,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
         <label class="fld chk" id="pguidew" title="The app plays your notes with you. With the microphone this run isn't scored, because the app can't tell your piano from its own sound."><input type="checkbox" id="pguide" ${st.guide ? 'checked' : ''}> Play my notes too</label>
         <button class="btn primary" id="pgo">Start</button>
+        <button class="btn ghost sm" id="ptest" title="Play a short test sound">🔊</button>
       </div>
       <div class="pstatus"><span id="pmsg"></span><button class="btn sm ghost" id="pskip" hidden title="Right arrow">Didn't hear it? Skip →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
       <div class="scorebox paper"><div id="pscore"></div></div>
@@ -2813,6 +2830,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       T._sess = sess; sess.start();
     };
     $('#pgo').onclick = startStop;
+    $('#ptest').onclick = async () => { const r = await T.testSound(); T.toast(r.state === 'running' ? 'Test sound playing through ' + r.speaker + '. Silent? Check the Windows volume, or Settings → Speaker.' : 'Sound not allowed yet — click again.'); };
     T.onSpace = null;
     const spaceKey = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); startStop(); } else if (e.code === 'ArrowRight' && sess) { e.preventDefault(); skipNow(); } };
     window.addEventListener('keydown', spaceKey);
@@ -3154,6 +3172,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       </section>
       <section class="card"><h2>Sound &amp; display</h2>
         <label class="fld">App volume <input type="range" id="svol" min="0" max="1" step="0.05" value="${st.vol}"></label>
+        <div class="row wrap"><button class="btn primary" id="stest">🔊 Test sound</button><label class="fld">Speaker <select id="sspk"><option value="">Windows / system default</option></select></label></div>
+        <p class="muted small" id="stestr"></p>
         <label class="fld">Metronome <input type="range" id="smet" min="0" max="1" step="0.05" value="${st.met}"></label>
         <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
         <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
@@ -3180,6 +3200,14 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     $('#slat').oninput = e => { st.latency = +e.target.value; if (I.mic) I.mic.listener.latency = st.latency; $('#slatv').textContent = Math.round(st.latency * 1000); T.save(); };
     $('#slen').onchange = e => { st.lenient = e.target.checked; if (I.mic) I.mic.listener.lenient = st.lenient; T.save(); };
     $('#svol').oninput = e => { T.setVolume(+e.target.value); T.save(); };
+    $('#stest').onclick = async () => {
+      const r = await T.testSound(); $('#svol').value = S.settings.vol;
+      $('#stestr').innerHTML = r.state === 'running'
+        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here.`
+        : `The browser hasn't allowed sound yet (state: ${esc(r.state)}). Click Test sound again.`;
+    };
+    T.speakers().then(list => { const sel = $('#sspk'); if (!sel) return; list.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Speaker ' + (sel.options.length); if (d.deviceId === S.settings.sink) o.selected = true; sel.appendChild(o); }); });
+    $('#sspk').onchange = async e => { const ok = await T.setSpeaker(e.target.value); if (!ok && e.target.value) T.toast('This browser can’t switch speakers — change it in Windows instead.'); else T.testSound(); };
     $('#smet').oninput = e => { st.met = +e.target.value; T.save(); };
     $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
     $('#slab').onchange = e => { st.labels = e.target.checked; T.save(); };

@@ -395,6 +395,7 @@
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
         <label class="fld chk" id="pguidew" title="The app plays your notes with you. With the microphone this run isn't scored, because the app can't tell your piano from its own sound."><input type="checkbox" id="pguide" ${st.guide ? 'checked' : ''}> Play my notes too</label>
         <button class="btn primary" id="pgo">Start</button>
+        <button class="btn ghost sm" id="ptest" title="Play a short test sound">🔊</button>
       </div>
       <div class="pstatus"><span id="pmsg"></span><button class="btn sm ghost" id="pskip" hidden title="Right arrow">Didn't hear it? Skip →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
       <div class="scorebox paper"><div id="pscore"></div></div>
@@ -483,6 +484,7 @@
       T._sess = sess; sess.start();
     };
     $('#pgo').onclick = startStop;
+    $('#ptest').onclick = async () => { const r = await T.testSound(); T.toast(r.state === 'running' ? 'Test sound playing through ' + r.speaker + '. Silent? Check the Windows volume, or Settings → Speaker.' : 'Sound not allowed yet — click again.'); };
     T.onSpace = null;
     const spaceKey = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); startStop(); } else if (e.code === 'ArrowRight' && sess) { e.preventDefault(); skipNow(); } };
     window.addEventListener('keydown', spaceKey);
@@ -824,6 +826,8 @@
       </section>
       <section class="card"><h2>Sound &amp; display</h2>
         <label class="fld">App volume <input type="range" id="svol" min="0" max="1" step="0.05" value="${st.vol}"></label>
+        <div class="row wrap"><button class="btn primary" id="stest">🔊 Test sound</button><label class="fld">Speaker <select id="sspk"><option value="">Windows / system default</option></select></label></div>
+        <p class="muted small" id="stestr"></p>
         <label class="fld">Metronome <input type="range" id="smet" min="0" max="1" step="0.05" value="${st.met}"></label>
         <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
         <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
@@ -850,6 +854,14 @@
     $('#slat').oninput = e => { st.latency = +e.target.value; if (I.mic) I.mic.listener.latency = st.latency; $('#slatv').textContent = Math.round(st.latency * 1000); T.save(); };
     $('#slen').onchange = e => { st.lenient = e.target.checked; if (I.mic) I.mic.listener.lenient = st.lenient; T.save(); };
     $('#svol').oninput = e => { T.setVolume(+e.target.value); T.save(); };
+    $('#stest').onclick = async () => {
+      const r = await T.testSound(); $('#svol').value = S.settings.vol;
+      $('#stestr').innerHTML = r.state === 'running'
+        ? `Playing C–E–G–C now through <b>${esc(r.speaker)}</b> at volume ${Math.round(r.vol * 100)}%. Hear nothing? Check the Windows volume (speaker icon, bottom right), the Volume mixer for Chrome / Tonleiter, and the speaker chosen here.`
+        : `The browser hasn't allowed sound yet (state: ${esc(r.state)}). Click Test sound again.`;
+    };
+    T.speakers().then(list => { const sel = $('#sspk'); if (!sel) return; list.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Speaker ' + (sel.options.length); if (d.deviceId === S.settings.sink) o.selected = true; sel.appendChild(o); }); });
+    $('#sspk').onchange = async e => { const ok = await T.setSpeaker(e.target.value); if (!ok && e.target.value) T.toast('This browser can’t switch speakers — change it in Windows instead.'); else T.testSound(); };
     $('#smet').oninput = e => { st.met = +e.target.value; T.save(); };
     $('#sacc').onchange = e => { st.accompany = e.target.checked; T.save(); };
     $('#slab').onchange = e => { st.labels = e.target.checked; T.save(); };
