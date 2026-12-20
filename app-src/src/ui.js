@@ -385,7 +385,7 @@
   function practiceTab(f, el) {
     reset();
     const p = f.piece, s = T.fs(f.id);
-    const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true, guide: true }, T.practicePrefs || {});
+    const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true, guide: true, manual: true, playEach: true }, T.practicePrefs || {});
     el.innerHTML = `<div class="practice">
       <div class="pbar card">
         <div class="seg" id="pmode">${[['listen', 'Listen'], ['wait', 'Wait mode'], ['play', 'Play-along']].map(([k, l]) => `<button data-v="${k}" class="${st.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -393,11 +393,13 @@
         <label class="fld">Bars <select id="pfrom"></select>–<select id="pto"></select></label>
         <label class="fld tempo">Tempo <input type="range" id="ptempo" min="0.3" max="1.2" step="0.05" value="${st.tempo}"><output id="ptv"></output></label>
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
+        <label class="fld chk pw" title="The cursor stays on a note until you press → (or Enter, or Next)."><input type="checkbox" id="pmanual" ${st.manual ? 'checked' : ''}> Wait for → to continue</label>
+        <label class="fld chk pw" title="When the cursor reaches a note, the app plays it once so you hear it before you play it."><input type="checkbox" id="pplay" ${st.playEach ? 'checked' : ''}> Play each note for me</label>
         <label class="fld chk" id="pguidew" title="The app plays your notes with you. With the microphone this run isn't scored, because the app can't tell your piano from its own sound."><input type="checkbox" id="pguide" ${st.guide ? 'checked' : ''}> Play my notes too</label>
         <button class="btn primary" id="pgo">Start</button>
         <button class="btn ghost sm" id="ptest" title="Play a short test sound">🔊</button>
       </div>
-      <div class="pstatus"><span id="pmsg"></span><button class="btn sm ghost" id="pskip" hidden title="Right arrow">Didn't hear it? Skip →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
+      <div class="pstatus"><span id="pmsg"></span><button class="btn sm" id="pskip" hidden title="Right arrow or Enter">Next →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
       <div class="scorebox paper"><div id="pscore"></div></div>
       <div class="kbwrap lg"><div id="pkb"></div></div>
       <p class="muted small center" id="pkeys">Computer keys: A W S E D F T G Y H U J K = C4…C5 · Z / X change octave · or tap the keys.</p>
@@ -426,7 +428,9 @@
     $('#ptempo').oninput = e => { st.tempo = +e.target.value; tv(); T.practicePrefs = st; };
     $('#pmet').onchange = e => { st.met = e.target.checked; T.practicePrefs = st; };
     $('#pguide').onchange = e => { st.guide = e.target.checked; T.practicePrefs = st; };
-    function guideVis() { const w = $('#pguidew'); if (w) w.hidden = st.mode !== 'play'; }
+    $('#pmanual').onchange = e => { st.manual = e.target.checked; T.practicePrefs = st; if (sess) sess.o.manual = st.manual; };
+    $('#pplay').onchange = e => { st.playEach = e.target.checked; T.practicePrefs = st; if (sess) sess.o.playEach = st.playEach; };
+    function guideVis() { const w = $('#pguidew'); if (w) w.hidden = st.mode !== 'play'; $$('.pw').forEach(x => x.hidden = st.mode !== 'wait'); }
     guideVis();
     $('#pfrom').onchange = e => { from = +e.target.value; if (to < from) { to = from; $('#pto').value = to; } preview(); };
     $('#pto').onchange = e => { to = +e.target.value; if (to < from) { from = to; $('#pfrom').value = from; } preview(); };
@@ -443,8 +447,8 @@
     let skips = 0;
     const skipNow = () => {
       if (!(sess && sess.skip && st.mode === 'wait')) return;
-      sess.skip(); $('#pskip').hidden = true; skips++;
-      if (skips === 2 && I.mic) offerSound();
+      sess.skip(); if (!st.manual) $('#pskip').hidden = true; skips++;
+      if (skips === 2 && I.mic && !st.manual) offerSound();
     };
     // the microphone isn't hearing the piano: offer play-along with sound (notes + metronome, no mic needed)
     const offerSound = () => {
@@ -458,7 +462,8 @@
     $('#pskip').onclick = skipNow;
     let watch = setInterval(() => {
       const b = $('#pskip'); if (!b) return clearInterval(watch);
-      b.hidden = !(I.mic && sess && st.mode === 'wait' && sess.skip && T.now() - (sess.stepT || T.now()) > 3);
+      b.hidden = !(sess && st.mode === 'wait' && sess.skip && (st.manual || (I.mic && T.now() - (sess.stepT || T.now()) > 3)));
+      b.textContent = st.manual ? 'Next →' : 'Didn’t hear it? Skip →';
       if (I.mic && performance.now() - heardT > 4000 && (I.level || 0) > (S.settings.gate || 0.0025) * 2) $('#pheard').textContent = 'Listening…';
       if (I.mic && sess && performance.now() - heardT > 5000 && (I.level || 0) < (S.settings.gate || 0.0025) && T.now() - (sess.stepT || T.now()) > 4) $('#pheard').textContent = 'Can’t hear the piano — move the laptop closer, or try Settings → Microphone check';
     }, 300);
@@ -469,7 +474,8 @@
       const hs = st.hand === 'both' ? hands : [st.hand];
       t0 = performance.now();
       $('#pgo').textContent = 'Stop'; $('#pgo').classList.add('stop');
-      sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, guide: st.guide, piano,
+      sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, guide: st.guide, manual: st.mode === 'wait' && st.manual, playEach: st.mode === 'wait' && st.playEach, piano,
+        onStepDone: () => { $('#pmsg').textContent = '✓ Right. Press → (or Enter) for the next note.'; },
         onStep: (i, n) => { $('#pmsg').textContent = (st.mode === 'wait' ? 'Waiting for you · ' : st.mode === 'listen' ? 'Listening · ' : 'Play along · ') + 'step ' + (i + 1) + ' of ' + n; },
         onEnd: (res, ss) => {
           const mins = (performance.now() - t0) / 60000; T.day().min += mins; T.save();
@@ -486,7 +492,7 @@
     $('#pgo').onclick = startStop;
     $('#ptest').onclick = async () => { const r = await T.testSound(); T.toast(r.state === 'running' ? 'Test sound playing through ' + r.speaker + '. Silent? Check the Windows volume, or Settings → Speaker.' : 'Sound not allowed yet — click again.'); };
     T.onSpace = null;
-    const spaceKey = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); startStop(); } else if (e.code === 'ArrowRight' && sess) { e.preventDefault(); skipNow(); } };
+    const spaceKey = e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.code === 'Space') { e.preventDefault(); startStop(); } else if ((e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'NumpadEnter') && sess) { e.preventDefault(); skipNow(); } };
     window.addEventListener('keydown', spaceKey);
     let rt; const onR = () => { if (sess) return; clearTimeout(rt); rt = setTimeout(() => { sc.render(); preview(); }, 250); };
     window.addEventListener('resize', onR);

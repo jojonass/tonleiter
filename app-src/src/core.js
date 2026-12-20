@@ -348,28 +348,36 @@
         sc.unmark('n-cur'); const s = this.steps[i];
         if (!s) return this.stop();
         sc.mark(s.act, 'n-cur'); sc.box(s.mm); this.hint(s);
-        got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now();
+        got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now(); this.stepDone = false;
+        if (this.o.playEach) { s.act.forEach(n => T.playNote(n.midi, 0, 0.6, 0.6)); this.quietUntil = T.now() + 0.9; }   // hear it, then play it
         if (this.o.onStep) this.o.onStep(i, this.steps.length);
       };
-      // the mic didn't hear it: move on without a mistake (counted, so stars stay honest)
+      // move on: the step was played (or J presses → / Next). Notes not heard count as skipped, so stars stay honest.
       this.skip = () => {
         const s = this.steps[i]; if (!this.alive || !s) return;
         const left = s.act.filter(n => !got.has(n.midi)).length;
         this.res.correct += left; this.res.skipped += left;
-        s.act.forEach(n => T.playNote(n.midi, 0, 0.5, 0.6));   // let J hear the note it moved past
+        if (left && !this.o.playEach && !this.o.manual) s.act.forEach(n => T.playNote(n.midi, 0, 0.5, 0.6));   // hear the note it moved past
+        if (!left) s.act.forEach(n => T.noteStat(n.midi, !this.stepBad));
         next();
       };
       this.off = I.on(ev => {
         if (!this.alive) return;
         const s = this.steps[i]; if (!s) return;
+        if (ev.src === 'mic' && this.quietUntil && T.now() < this.quietUntil) return;   // that's the app's own note
         const exp = s.act.map(n => n.midi);
         let m = ev.midi;
         if (ev.src === 'mic' && ev.kind !== 'other' && !exp.includes(m) && S.settings.lenient) { const alt = exp.find(x => !got.has(x) && (x - m) % 12 === 0); if (alt != null) m = alt; }
         if (exp.includes(m) && !(ev.src === 'mic' && ev.kind === 'other')) {
           if (got.has(m)) return;
           got.add(m); this.res.correct++; if (this.o.piano) this.o.piano.flash(ev.midi, 'ok');
-          if (exp.every(x => got.has(x))) { s.act.forEach(n => T.noteStat(n.midi, !this.stepBad)); next(); }
+          if (exp.every(x => got.has(x))) {
+            // manual: show it's right, then wait for → / Next
+            if (this.o.manual) { this.stepDone = true; sc.mark(s.act, 'n-ok'); if (this.o.onStepDone) this.o.onStepDone(i); return; }
+            s.act.forEach(n => T.noteStat(n.midi, !this.stepBad)); next();
+          }
         } else {
+          if (this.stepDone) return;                              // already right; playing ahead isn't a mistake
           if (s.notes.some(n => n.midi === ev.midi)) return;   // other-hand notes never count as mistakes
           T.judgeWrong(ev, { exp, prev }, () => {
             this.res.wrong++; this.barMiss(s.mm); this.stepBad = true;
