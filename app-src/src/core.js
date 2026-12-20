@@ -34,8 +34,11 @@
   let broken = false;
   // Another program can take the speaker (exclusive mode, headphones switching, a video call…). Chrome then keeps a
   // silent sound engine. Throw it away and build a fresh one; restart the microphone if it was on.
-  T.resetAudio = () => {
+  let lastReset = -1e9;
+  T.resetAudio = (force) => {
     if (T.busy()) return false;
+    if (!force && performance.now() - lastReset < 4000) return false;   // never in a loop: try again a bit later
+    lastReset = performance.now();
     const micOn = !!I.mic;
     if (micOn) I.stopMic();
     if (ctx) { const old = ctx; try { old.close().catch(() => { }); } catch (e) { } }
@@ -63,19 +66,17 @@
   };
   // browsers only start sound after a tap or key press: wake the sound engine on every one
   ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (!ctx) return; if (broken && !T.busy()) T.resetAudio(); else if (ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
-  // speakers or headphones changed: rebuild before the next sound
-  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => { broken = true; });
   // back from another app (music, video…): if the sound engine isn't listening to the mic, start it fresh
   let away = 0;
   window.addEventListener('blur', () => { away = performance.now(); });
-  const back = () => { if (!ctx || T.busy()) return; if (broken || (!I.mic && away && performance.now() - away > 1500)) T.resetAudio(); away = 0; };
+  const back = () => { if (!ctx || T.busy()) return; if (broken || (!I.mic && away && performance.now() - away > 5000)) T.resetAudio(); away = 0; };
   window.addEventListener('focus', back);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); else away = performance.now(); });
   T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
   T.setSpeaker = async id => { S.settings.sink = id; T.save(); const c = T.audio(); if (c.setSinkId) { try { await c.setSinkId(id || ''); return true; } catch (e) { return false; } } return false; };
   // plays C-E-G-C and says what the sound engine is doing
   T.testSound = async () => {
-    T.resetAudio();
+    T.resetAudio(true);
     const c = T.audio(); try { await c.resume(); } catch (e) { }
     if (S.settings.vol < 0.05) T.setVolume(0.8);
     [60, 64, 67, 72].forEach((m, i) => T.playNote(m, c.currentTime + 0.05 + i * 0.22, 0.5, 0.9));
