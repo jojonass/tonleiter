@@ -255,6 +255,12 @@
       $$('.hint,.hint2', this.el).forEach(k => { k.classList.remove('hint', 'hint2'); const f = k.querySelector('.kf'); if (f) f.textContent = ''; });
       for (const [m, lab] of this.hints) { const k = this.key(m); if (!k) continue; k.classList.add(this.hintCls || 'hint'); const f = k.querySelector('.kf'); if (f) f.textContent = lab == null ? '' : lab; }
     }
+    // keys that are down right now: [{m, hand, lab, soon}] (soon = pale, comes next)
+    setDown(list) {
+      const sig = list.map(x => x.m + x.hand + (x.soon ? 's' : '')).join(); if (sig === this.downSig) return; this.downSig = sig;
+      $$('.dn', this.el).forEach(k => { k.classList.remove('dn', 'dnR', 'dnL', 'soon'); const f = k.querySelector('.kf'); if (f) f.textContent = ''; });
+      for (const x of list) { const k = this.key(x.m); if (!k) continue; k.classList.remove('dnR', 'dnL', 'soon'); k.classList.add('dn', 'dn' + x.hand); if (x.soon) k.classList.add('soon'); const f = k.querySelector('.kf'); if (f) f.textContent = x.lab || ''; }
+    }
     flash(m, cls) { const k = this.key(m); if (!k) return; k.classList.remove('ok', 'bad', 'heard'); void k.offsetWidth; k.classList.add(cls); setTimeout(() => k.classList.remove(cls), 450); }
   }
   T.Piano = Piano;
@@ -356,7 +362,7 @@
   // opts: {mode: 'listen'|'wait'|'play', hands: ['R','L'], from, to, tempoPct, metronome, piano, onStep, onEnd}
   class Session {
     constructor(score, o) { this.sc = score; this.o = o; this.res = { correct: 0, wrong: 0, missed: 0, total: 0, bars: {}, deltas: [], perfect: 0, good: 0 }; this.alive = true; }
-    stop(silent) { this.alive = false; I.setRange(36, 100); if (this.off) this.off(); if (this.raf) cancelAnimationFrame(this.raf); T.onSpace = null; I.expect([]); this.sc.box(-1); if (!silent && this.o.onEnd) this.o.onEnd(this.res, this); }
+    stop(silent) { this.alive = false; I.setRange(36, 100); if (this.off) this.off(); if (this.raf) cancelAnimationFrame(this.raf); T.onSpace = null; I.expect([]); this.sc.box(-1); if (this.o.piano) this.o.piano.setDown([]); if (!silent && this.o.onEnd) this.o.onEnd(this.res, this); }
     barMiss(mm) { this.res.bars[mm] = (this.res.bars[mm] || 0) + 1; }
     hint(step) {
       const p = this.o.piano; if (!p) return;
@@ -476,18 +482,30 @@
         });
         this.exp = exp; this.win = win;
       }
-      let k = -1;
+      // what the keyboard shows. Listen: exactly the keys that are sounding. Play-along: the next keys pale, solid when it's time to press.
+      const at = n => T0 + (n.start - fromBarStart) * spw, lab = n => S.settings.labels ? (n.fing || '') : '';
+      const vis = sc.notes.filter(n => o.hands.includes(n.hand) && n.mm >= o.from && n.mm <= o.to).map(n => ({ n, a: at(n), b: at(n) + Math.max(0.12, n.dur * spw * 0.9) }));
+      const keys = now => {
+        if (!o.piano) return;
+        const l = [];
+        if (o.mode === 'play') { const nx = this.steps[k + 1]; if (nx) nx.act.forEach(n => l.push({ m: n.midi, hand: n.hand, lab: lab(n), soon: true })); }
+        for (const v of vis) if (v.a <= now + 0.02 && now < v.b) l.push({ m: v.n.midi, hand: v.n.hand, lab: lab(v.n) });
+        o.piano.setDown(l);
+      };
+      if (o.piano) o.piano.setHints([]);
+      let k = -1, cd = -1;
       const tick = () => {
         if (!this.alive) return;
         const now = c.currentTime;
         while (k + 1 < this.steps.length && this.steps[k + 1].at <= now + 0.02) {
           k++; const s = this.steps[k];
           sc.unmark('n-cur'); sc.mark(s.act, 'n-cur'); sc.box(s.mm);
-          const nx = this.steps[k + 1]; this.hint(nx || null);
+          const nx = this.steps[k + 1];
           if (o.mode === 'play' && nx) I.expect(nx.act.map(n => n.midi).concat(s.act.map(n => n.midi)));
           if (o.onStep) o.onStep(k, this.steps.length);
         }
-        if (k < 0 && this.steps[0]) this.hint(this.steps[0]);
+        keys(now);
+        if (k < 0 && o.onCount) { const left = Math.ceil((T0 - now) / (beatW * spw)); if (left !== cd && left > 0) { cd = left; o.onCount(left); } }
         if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; if (I.status() !== 'keys' || this.res.correct || this.res.wrong) T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
         if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
         this.raf = requestAnimationFrame(tick);

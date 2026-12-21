@@ -28,10 +28,10 @@ try:
         ok(pg.evaluate("!!Tonleiter.Input.mic && Tonleiter.Input.mic.ctx!==Tonleiter.audio()"),'mic on, in its own engine'); clicks('mic on')
         pg.evaluate("navigator.mediaDevices.dispatchEvent(new Event('devicechange'))"); pg.click('#inpchip'); pg.wait_for_timeout(400); clicks('mic off again',4)
         ok(pg.evaluate("window.C===Tonleiter.audio()"),'sound engine never replaced')
-        pg.evaluate("location.hash='floor-1-practice'"); pg.wait_for_selector('#pgo'); pg.click('#pmode button[data-v=wait]'); pg.click('#pgo'); v=[]
+        pg.evaluate("location.hash='floor-1-practice'"); pg.wait_for_selector('#pgo'); pg.click('#pmode button[data-v=wait]'); pg.check('#pplay'); pg.click('#pgo'); v=[]
         for i in range(8): pg.wait_for_timeout(150); v.append(round(pg.evaluate('PK()'),3)); pg.wait_for_timeout(900); pg.keyboard.press('ArrowRight')
         ok(min(v)>0.02,f'wait mode, 8 steps: {v}')
-        pg.click('#pgo'); pg.click('#pmode button[data-v=play]'); pg.click('#pgo'); pg.wait_for_timeout(3000); v=[]
+        pg.click('#pgo'); pg.click('#pmode button[data-v=play]'); pg.check('#pguide'); pg.click('#pgo'); pg.wait_for_timeout(3000); v=[]
         for i in range(20): pg.wait_for_timeout(250); v.append(pg.evaluate('PK()'))
         gap=max(len(g) for g in ''.join('x' if x>0.02 else '.' for x in v).split('x'))
         ok(gap<=4 and max(v[-6:])>0.1,f'play-along keeps sounding to the end; longest quiet gap {gap*0.25:.2f} s, levels {[round(x,2) for x in v]}')
