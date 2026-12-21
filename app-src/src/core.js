@@ -33,18 +33,15 @@
   T.busy = () => !!((T._sess && T._sess.alive) || (T._game && T._game.alive) || (T._runner && T._runner.state && (st => st && !st.over)(T._runner.state())));
   let broken = false;
   // Another program can take the speaker (exclusive mode, headphones switching, a video call…). Chrome then keeps a
-  // silent sound engine. Throw it away and build a fresh one; restart the microphone if it was on.
+  // silent sound engine. Throw it away and build a fresh one. The microphone has its own engine and isn't touched.
   let lastReset = -1e9;
   T.resetAudio = (force) => {
     if (T.busy()) return false;
     if (!force && performance.now() - lastReset < 4000) return false;   // never in a loop: try again a bit later
     lastReset = performance.now();
-    const micOn = !!I.mic;
-    if (micOn) I.stopMic();
     if (ctx) { const old = ctx; try { old.close().catch(() => { }); } catch (e) { } }
     ctx = null; master = null; broken = false;
     T.audio();
-    if (micOn) I.startMic();
     return true;
   };
   T.audio = () => {
@@ -66,10 +63,10 @@
   };
   // browsers only start sound after a tap or key press: wake the sound engine on every one
   ['pointerdown', 'keydown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (!ctx) return; if (broken && !T.busy()) T.resetAudio(); else if (ctx.state !== 'running') ctx.resume().catch(() => { }); }, { capture: true }));
-  // back from another app (music, video…): if the sound engine isn't listening to the mic, start it fresh
+  // back from another app (music, video…): start the sound engine fresh
   let away = 0;
   window.addEventListener('blur', () => { away = performance.now(); });
-  const back = () => { if (!ctx || T.busy()) return; if (broken || (!I.mic && away && performance.now() - away > 5000)) T.resetAudio(); away = 0; };
+  const back = () => { if (!ctx || T.busy()) return; if (broken || (away && performance.now() - away > 5000)) T.resetAudio(); away = 0; };
   window.addEventListener('focus', back);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); else away = performance.now(); });
   T.speakers = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) { return []; } };
@@ -143,10 +140,23 @@
   // the microphone is read sample by sample (AudioWorklet; ScriptProcessor in older browsers) and fed to the Listener
   const TAP = `class Tap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(inp){const c=inp[0]&&inp[0][0];if(c){for(let i=0;i<c.length;i++){this.b[this.n++]=c[i];if(this.n===1024){this.port.postMessage({buf:this.b,t:currentTime+i/sampleRate},[this.b.buffer]);this.b=new Float32Array(1024);this.n=0}}}return true}}registerProcessor('tl-tap',Tap);`;
   I._startMic = async () => {
-    const c = T.audio();
     if (I.mic) return true;
+    T.audio();
+    let c = null, stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      const want = id => ({ audio: Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, id ? { deviceId: { exact: id } } : {}) });
+      stream = await navigator.mediaDevices.getUserMedia(want());
+      // A Bluetooth headset's mic switches the headset to phone-call mode and kills its music sound: use another mic if there is one
+      const BT = /bluetooth|hands-?free|headset|airpods|buds/i;
+      if (BT.test(stream.getAudioTracks()[0].label)) {
+        const alt = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && d.label && !BT.test(d.label) && !['default', 'communications'].includes(d.deviceId));
+        if (alt) { stream.getTracks().forEach(t => t.stop()); stream = await navigator.mediaDevices.getUserMedia(want(alt.deviceId)); }
+      }
+      // the mic gets its OWN engine: nothing it does can stop or rebuild the one that plays the notes
+      c = new (window.AudioContext || window.webkitAudioContext)();
+      if (c.state !== 'running') c.resume().catch(() => { });
+      let off = null;                       // mic clock -> sound clock (smoothed)
+      const toMain = t => { const d = T.now() - c.currentTime; off = off == null || Math.abs(d - off) > 0.15 ? d : off + 0.05 * (d - off); return t + off; };
       const src = c.createMediaStreamSource(stream);
       const st = S.settings;
       const listener = new T.Listener(c.sampleRate, {
@@ -173,15 +183,15 @@
         const url = URL.createObjectURL(new Blob([TAP], { type: 'application/javascript' }));
         await c.audioWorklet.addModule(url);
         node = new AudioWorkletNode(c, 'tl-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
-        node.port.onmessage = e => feed(e.data.buf, e.data.t);
+        node.port.onmessage = e => feed(e.data.buf, toMain(e.data.t));
       } catch (err) {
         node = c.createScriptProcessor(1024, 1, 1);
-        node.onaudioprocess = e => feed(e.inputBuffer.getChannelData(0).slice(), c.currentTime);
+        node.onaudioprocess = e => feed(e.inputBuffer.getChannelData(0).slice(), toMain(c.currentTime));
       }
       src.connect(node); node.connect(sink);
-      I.mic = { stream, src, node, sink, listener, run: true, sr: c.sampleRate };
+      I.mic = { ctx: c, stream, src, node, sink, listener, run: true, sr: c.sampleRate };
       T.emit('input'); return true;
-    } catch (e) { T.toast('Microphone unavailable: ' + (e.message || e.name)); return false; }
+    } catch (e) { if (stream) stream.getTracks().forEach(t => t.stop()); if (c) c.close().catch(() => { }); T.toast('Microphone unavailable: ' + (e.message || e.name)); return false; }
   };
   // record the raw microphone signal (for a test clip J can send)
   I.record = secs => new Promise(res => {
@@ -198,7 +208,7 @@
     return new Blob([buf], { type: 'audio/wav' });
   };
   I.stopRecord = () => { if (I.rec) { const r = I.rec; I.rec = null; r.done(); } };
-  I.stopMic = () => { if (!I.mic) return; I.mic.run = false; try { I.mic.src.disconnect(); I.mic.node.disconnect(); I.mic.sink.disconnect(); } catch (e) { } I.mic.stream.getTracks().forEach(t => t.stop()); I.mic = null; T.emit('input'); };
+  I.stopMic = () => { if (!I.mic) return; I.mic.run = false; try { I.mic.src.disconnect(); I.mic.node.disconnect(); I.mic.sink.disconnect(); } catch (e) { } I.mic.stream.getTracks().forEach(t => t.stop()); I.mic.ctx.close().catch(() => { }); I.mic = null; T.emit('input'); };
   I.setGate = g => { S.settings.gate = g; if (I.mic) I.mic.listener.gate = g; };
   I.setA4 = a => { S.settings.a4 = a; if (I.mic) I.mic.listener.setA4(a); };
   I.resetTune = () => { S.settings.tune = 0; if (I.mic) { I.mic.listener.tune = 0; I.mic.listener.tuneHist = []; I.mic.listener.circ = []; } };
@@ -478,7 +488,7 @@
           if (o.onStep) o.onStep(k, this.steps.length);
         }
         if (k < 0 && this.steps[0]) this.hint(this.steps[0]);
-        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
+        if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; if (I.status() !== 'keys' || this.res.correct || this.res.wrong) T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
         if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
         this.raf = requestAnimationFrame(tick);
       };

@@ -16,6 +16,7 @@ with sync_playwright() as p:
     pg.evaluate(f"location.hash='floor-{floor}-practice'"); pg.wait_for_timeout(600)
     pg.evaluate("window.EV=[]; window.BAD=[]; window.Tonleiter.Input.on(e => window.EV.push([e.kind, e.midi, +e.t.toFixed(3)])); (()=>{const P=window.Tonleiter.Piano.prototype, f0=P.flash; P.flash=function(m,c){ if(c==='bad') window.BAD.push(m); return f0.call(this,m,c); };})()")
     pg.click('#pmode button[data-v=wait]')
+    pg.uncheck('#pmanual'); pg.uncheck('#pplay')
     ok = pg.evaluate("window.Tonleiter.Input.startMic()")
     pg.click('#pgo')
     print('mic:', ok, 'worklet:', pg.evaluate("!!(window.Tonleiter.Input.mic && window.Tonleiter.Input.mic.node && window.Tonleiter.Input.mic.node.port)"), 'sr:', pg.evaluate('window.Tonleiter.audio().sampleRate'))

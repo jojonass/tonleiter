@@ -41,9 +41,9 @@
         <span class="xp" title="${S.xp} XP · ${250 - S.xp % 250} to next level"><b>Lv ${lvl + 1}</b><span class="bar"><i style="width:${pct}%"></i></span></span>
         <span class="chip streak" title="Days in a row">${FLAME}${st}</span>
         ${T.installEvt ? '<button class="chip install" id="instchip" title="Install Tonleiter as a desktop app">Install app</button>' : ''}
-        <button class="chip ichip ${inp}" id="inpchip" title="Input">${inp === 'mic' ? 'Mic on' : inp === 'midi' ? 'MIDI' : 'Keys'}</button>
+        <button class="chip ichip ${inp}" id="inpchip" title="${inp === 'midi' ? 'Input' : 'Click to switch the microphone on or off'}">${inp === 'mic' ? 'Mic on' : inp === 'midi' ? 'MIDI' : 'Mic off'}</button>
       </div>`;
-    $('#inpchip').onclick = () => { location.hash = 'settings'; };
+    $('#inpchip').onclick = () => { if (I.status() === 'midi') location.hash = 'settings'; else if (I.mic) I.stopMic(); else I.startMic(); };
     if ($('#instchip')) $('#instchip').onclick = T.install;
   }
   T.on('xp', header); T.on('input', header);
@@ -419,7 +419,7 @@
     const piano = new T.Piano($('#pkb'), Math.round(mid - span / 2), Math.round(mid + span / 2), {});
     const tv = () => { $('#ptv').textContent = Math.round(st.tempo * 100) + '% · ♩=' + Math.round(p.tempo * st.tempo); };
     tv();
-    const inputMsg = () => { const s = I.status(); $('#pin').innerHTML = s === 'mic' ? '<b class="dot live"></b> Listening via microphone' : s === 'midi' ? '<b class="dot live"></b> MIDI: ' + esc(I.midiNames[0] || 'connected') : '<b class="dot"></b> Keys / touch only · <a href="#settings">turn on the microphone</a>'; };
+    const inputMsg = () => { const s = I.status(); $('#pin').innerHTML = s === 'mic' ? '<b class="dot live"></b> Microphone on · <button class="btn ghost sm" id="pmic">Turn off</button>' : s === 'midi' ? '<b class="dot live"></b> MIDI: ' + esc(I.midiNames[0] || 'connected') : '<b class="dot"></b> Microphone off · <button class="btn ghost sm" id="pmic">Turn on</button>'; const b = $('#pmic'); if (b) b.onclick = () => { if (I.mic) I.stopMic(); else I.startMic(); }; };
     inputMsg(); const offIn = T.on('input', inputMsg);
     const seg = (id, key, cb) => $$('#' + id + ' button').forEach(b => b.onclick = () => { st[key] = b.dataset.v; $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); T.practicePrefs = st; cb && cb(); });
     seg('pmode', 'mode', () => { $('#ptempo').disabled = st.mode === 'wait'; guideVis(); });
@@ -484,6 +484,7 @@
           const full = from === 0 && to === sc.bars - 1, all = hs.length === hands.length;
           const finished = st.mode === 'wait' ? res.correct >= res.total : res.done;
           if (!finished) { $('#pmsg').textContent = 'Stopped.'; return; }
+          if (st.mode === 'play' && I.status() === 'keys' && !res.correct && !res.wrong) { $('#pmsg').textContent = 'Done. Not scored, because the microphone is off.'; return; }
           if (ss && ss.unscored) { $('#pmsg').textContent = 'Played along with sound. Not scored: the app can’t hear you over its own notes. Untick “Play my notes too” to be scored.'; return; }
           results(f, sc, { mode: st.mode, res, full, all, tempo: st.tempo, from, to, hands: hs });
         } });
@@ -818,6 +819,7 @@
         <details class="mtips"><summary>Tips if notes are missed</summary><ul>
           <li>Put the laptop on the music stand (or on top of an upright), mic side towards the strings, about 50 cm away.</li>
           <li>Windows: Settings → System → Sound → your microphone → turn <b>off</b> “Audio enhancements” / “Voice focus” / “Noise suppression”. These treat piano as noise.</li>
+          <li>Windows: if the speaker goes quiet when the mic is on, open Sound settings → More sound settings → <b>Communications</b> tab → choose <b>Do nothing</b>.</li>
           <li>Mac: while Tonleiter uses the mic, open Control Center → Mic Mode → <b>Standard</b> (not Voice Isolation).</li>
           <li>Acer laptops: open <b>Acer Purified.Voice</b> (or Acer Quick Panel / AcerSense) and turn off AI noise reduction / voice isolation for the microphone. Realtek Audio Console: turn off Noise Suppression and Beam Forming. These filter out piano notes.</li>
           <li>Close other apps that use the microphone (Zoom, Teams, Discord).</li>
@@ -975,7 +977,7 @@
     m.innerHTML = `<div class="mbox card"><small class="eyebrow">Welcome to Tonleiter</small><h2>How will you play?</h2><p>The app listens and waits for the right notes. Pick your setup — you can change it in Settings.</p>
       <div class="choice">${[['mic', 'Acoustic piano', 'Microphone'], ['midi', 'Digital piano', 'USB-MIDI'], ['keys', 'Just exploring', 'Computer keys']].map(([k, t, d]) => `<button data-v="${k}"><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>`;
     document.body.appendChild(m);
-    $$('button', m).forEach(b => b.onclick = async () => { S.settings.input = b.dataset.v; S.onboarded = true; T.save(); m.remove(); T.audio(); if (b.dataset.v === 'mic') await I.startMic(); if (b.dataset.v === 'midi') await I.startMidi(); header(); });
+    $$('button', m).forEach(b => b.onclick = async () => { S.settings.input = b.dataset.v; S.onboarded = true; T.save(); m.remove(); T.audio(); if (b.dataset.v === 'midi') await I.startMidi(); header(); });
   }
   // installable app (PWA): offline cache + install prompt
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); T.installEvt = e; header(); });
@@ -989,9 +991,9 @@
   }
   function boot() {
     route(); onboarding();
-    // MIDI needs no gesture; the mic and audio do — start them on the first tap.
+    // Sound starts on the first tap. The microphone never starts by itself: opening it can make Windows mute the speaker.
     if (S.settings.input === 'midi') I.startMidi();
-    const first = async () => { window.removeEventListener('pointerdown', first, true); T.audio(); if (S.settings.input === 'mic' && S.onboarded && !I.mic) await I.startMic(); };
+    const first = async () => { window.removeEventListener('pointerdown', first, true); T.audio(); };
     window.addEventListener('pointerdown', first, true);
   }
   T.route = route; T.analyze = analyze; T.cleared = cleared; T.wingOpen = wingOpen; T.libFloors = libFloors; T.starsHtml = stars; T.floorOpen = n => { const f = T.FLOORS[n - 1]; return !!f && unlocked(f); }; T.header = header;
