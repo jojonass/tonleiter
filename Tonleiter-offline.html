@@ -70,7 +70,7 @@ select{font:16px var(--body);padding:6px 8px;border-radius:8px;border:1px solid 
 .fnum{align-self:stretch;display:grid;place-items:center;background:linear-gradient(#2a2622,#0d0c0b);color:#f1ece2;font:800 22px var(--disp);border-radius:4px 0 0 4px;margin-right:12px}
 .fmain{display:flex;flex-direction:column;padding:8px 0}.fmain b{font-size:16px}.fmain small{color:#6a6358;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fstat{display:flex;flex-direction:column;align-items:end;gap:2px;padding-right:12px}.fstat .ic{width:20px;height:20px;fill:#8c8476}
-.floor.locked{opacity:.42;pointer-events:none;filter:saturate(.3)}
+.floor.ahead{opacity:.62}.floor.ahead:hover,.floor.ahead:focus-visible{opacity:1}.floor .tag{font:700 11.5px var(--body);color:#6a6358;font-style:normal}.floor.skipped .fnum{background:#5a5248}
 .floor.boss .fnum{background:linear-gradient(#8f1d17,#4d0c08)}.floor.boss .fmain b::after{content:" · boss";color:var(--felt);font-size:12.5px}
 .floor.cur{box-shadow:0 0 0 3px var(--felt),0 3px 12px rgb(0 0 0/.4)}.here{font:700 11.5px var(--body);color:var(--felt);font-style:normal}
 .floor.done .fnum{color:var(--brass)}
@@ -85,7 +85,7 @@ select{font:16px var(--body);padding:6px 8px;border-radius:8px;border:1px solid 
 .paper{background:var(--paper);color:var(--keyink);border-radius:12px;border:1px solid #e5dfd2;padding:8px}.paper.mini{max-width:560px;margin:12px 0}
 .heard{min-height:1.5em;font-weight:700;color:var(--hint)}
 .concept h3.sub{font:600 18px var(--disp);margin:18px 0 0}.paper.tap svg{cursor:pointer}.paper.tap .abcjs-note:hover,.paper.tap .abcjs-note:hover *{fill:var(--felt)}
-.goalcard h2{font:600 22px var(--disp);margin:0 0 8px}.gsteps{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}.gsteps a,.gsteps span{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);text-decoration:none}.gsteps a:hover{border-color:var(--ink)}.gsteps small{color:var(--muted)}.gsteps .locked{opacity:.5}.gsteps .done a{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--card))}.gsteps .st{width:15px;height:15px}
+.goalcard h2{font:600 22px var(--disp);margin:0 0 8px}.gsteps{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:6px}.gsteps a{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);text-decoration:none}.gsteps a:hover{border-color:var(--ink)}.gsteps small{color:var(--muted)}.gsteps .ahead{opacity:.7}.gsteps .done a{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 10%,var(--card))}.gsteps .st{width:15px;height:15px}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.card.piece.own a{text-decoration:none;display:grid;gap:4px}.card.piece.own .pst{display:flex;justify-content:space-between;align-items:center}
 .importbox{max-width:760px;text-align:left;max-height:92vh;overflow:auto;padding-bottom:0}.importbox p,.importbox .fld,.importbox h2{text-align:left}.importbox .ibtns{position:sticky;bottom:0;background:var(--card);padding:12px 0 16px;margin-top:8px;justify-content:flex-end;border-top:1px solid var(--line)}
 .moremv summary{cursor:pointer;color:var(--muted);font-size:14px;margin:4px 0}.importbox h2{font:600 26px var(--disp);margin:0 0 6px}
@@ -109,9 +109,34 @@ select{font:16px var(--body);padding:6px 8px;border-radius:8px;border:1px solid 
 .chunks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chunk{border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--bad) calc(var(--h)*28%),var(--card));font:15px var(--body);text-align:left}.chunk small{display:block;color:var(--muted)}
 .days{padding-left:20px}.days li{margin:6px 0}
 .hidden-render{position:absolute;left:-9999px;top:0}
+/* skip + stop */
+.linkbtn{border:0;background:none;padding:6px 0;color:var(--felt);font:700 14px var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.skiprow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:10px;font-size:14px;color:var(--muted)}.skiprow select{max-width:170px;font-size:14px}.skipnote{font-size:14px;color:var(--muted)}
+.skipbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:-6px 0 16px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;font-size:14.5px;color:var(--muted)}
+.stopchip{display:none;background:var(--ink);border-color:var(--ink);color:var(--bg)}.hstats .chip{margin:0}.playing .stopchip{display:inline-flex}.playing .rankchip{display:none}
+.floorpage[data-tab=practice] .skipbar{display:none}.floorpage[data-tab=practice] h1{font-size:28px;margin:0}.floorpage[data-tab=practice] .fhead{margin-bottom:12px}.stopchip i{width:10px;height:10px;border-radius:2px;background:currentColor}
+/* what to practise */
+.tempos{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}.tempos li{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center}.tempos b{font:800 28px/1 var(--disp);text-align:right}.tempos b i{font:400 17px var(--body);margin-right:5px;color:var(--muted)}.tempos .goalt b{color:var(--felt)}
+.glance .fps{margin-right:8px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.sechead p{margin:0;max-width:62ch}.sechead h2{margin-bottom:4px}
+.sec{border-top:1px solid var(--line)}.sec summary{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(190px,1fr) auto;align-items:center;gap:6px 16px;padding:12px 4px;cursor:pointer;list-style:none}.sec summary::-webkit-details-marker{display:none}
+.stitle{display:flex;align-items:center;gap:10px}.stitle::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}.sec[open] .stitle::before{transform:rotate(45deg)}
+.lvl{font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.lvl.hard{color:var(--bad);border-color:currentColor}.lvl.medium{color:var(--ink)}
+.stempo{font-size:15px;font-variant-numeric:tabular-nums}.stempo i{font-style:normal;color:var(--muted)}
+.sticks{display:flex;gap:5px}.sticks i{font:700 12px var(--body);padding:2px 7px;border-radius:6px;background:var(--line);color:var(--muted)}.sticks i.on{background:var(--ok);color:var(--card)}
+.sec.same{display:flex;gap:16px;flex-wrap:wrap;padding:12px 4px 12px 22px;color:var(--muted)}
+.secbody{padding:2px 4px 18px 22px}.why2{margin:0 0 10px;color:var(--muted)}.secgo{margin:0 0 12px}.btn.done{border-color:var(--ok);color:var(--ok)}
+.poscols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:10px}.poslist{list-style:none;margin:0;padding:0}
+.posrow{display:grid;grid-template-columns:74px auto minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:44px;padding:5px 8px;border:1px solid transparent;border-radius:10px;background:none;color:var(--ink);font:14.5px/1.35 var(--body);text-align:left;cursor:pointer}.posrow:hover{background:var(--bg)}.posrow.on{border-color:var(--ink)}
+.pbarno{font-weight:700}.pbarno small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}.ptxt{color:var(--muted)}
+.fps{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle}.fp{display:inline-flex;flex-direction:column;align-items:center;min-width:29px;padding:1px 4px 2px;border-radius:6px;font:700 11.5px/1.2 var(--body);color:#0f2f7a;background:#dbe6ff}.fps.L .fp{color:#0c4a2f;background:#cdeedd}.fp i{font-style:normal;font-size:14.5px;font-weight:800}
+.fp.cur{background:#2b63d9;color:#fff}.fps.L .fp.cur{background:#1d7a4b;color:#fff}
+.handnow{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:4px 18px;padding:0 2px 7px;font-size:14px}.hn{display:flex;align-items:center;gap:8px;height:36px}.hn .fps{flex-wrap:nowrap;flex:none}.hn>b{flex:none}.hn .nxt{color:var(--muted);line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px}
+.secmsg{margin:6px 0}
+@media (max-width:760px){.poscols{grid-template-columns:1fr}.sec summary{grid-template-columns:1fr auto}.sec .stempo{grid-column:1/-1;grid-row:2;padding-left:18px}.secbody{padding-left:4px}.posrow{grid-template-columns:62px auto}.posrow .ptxt{grid-column:2}}
 /* practice */
 .practice{display:grid;gap:12px}
-.pbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 14px;position:sticky;top:64px;z-index:5}
+.pbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 14px;position:sticky;top:var(--hh,64px);z-index:5}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg button{min-height:42px;padding:6px 13px;border:0;background:var(--card);color:var(--ink);font:700 14.5px var(--body);cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--ink);color:var(--bg)}.seg:empty{display:none}
 .fld.tempo output{min-width:96px;font-weight:400;font-size:13.5px}
 .pstatus{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14.5px;color:var(--muted);padding:0 4px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8c8476;margin-right:4px}.dot.live{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
@@ -190,7 +215,7 @@ pre,.scroll{overflow-x:auto}
 /* music rooms in the tower */
 .room{display:flex;align-items:center;gap:10px;margin:2px 0 6px 58px;padding:8px 12px;border-radius:10px;text-decoration:none;color:#e9e2d4;background:rgb(255 255 255/.06);border:1px dashed #5a5248;font-size:14px}
 .room:hover{background:rgb(255 255 255/.1);border-color:var(--brass)}.room .ic{fill:var(--brass);width:18px;height:18px}.room span{flex:1}.room em{font-style:normal;display:flex;align-items:center;gap:6px}.room em small{color:#a59d8f}.room .st{width:14px;height:14px}
-.room.locked{opacity:.45;pointer-events:none}.room.locked .ic{fill:#8c8476}
+.room.ahead{opacity:.6}.room.ahead:hover{opacity:1}
 /* pieces page */
 .kpis.inline{grid-template-columns:repeat(3,max-content);gap:28px;margin:8px 0 6px}.kpis.inline div{text-align:left}
 .roomsec{margin-top:34px;scroll-margin-top:90px}.roomsec>header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
@@ -198,7 +223,7 @@ pre,.scroll{overflow-x:auto}
 .piecegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .card.piece{display:grid;grid-template-rows:auto auto 1fr auto;gap:4px;text-decoration:none;padding:16px;position:relative;transition:transform .15s,border-color .15s}
 .card.piece:hover{transform:translateY(-2px);border-color:var(--ink)}.card.piece b{font:600 19px var(--disp)}.card.piece>small{color:var(--muted);font-size:13px}
-.card.piece.done{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),var(--shadow)}.card.piece.locked{opacity:.5;pointer-events:none}
+.card.piece.done{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass),var(--shadow)}
 .pmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-content:start}.pmeta i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .pst{margin-top:8px}.credits{margin-top:40px;max-width:80ch}
 .sech{font:600 24px var(--disp);margin:30px 0 0}
@@ -1879,6 +1904,256 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* fingering.js */
+/* Fingering and hand positions.
+   Printed finger numbers are always kept. The rest is worked out by a search that wants, in this order:
+   few hand moves, comfortable stretches (finger-pair spans after Parncutt et al. 1997), thumb off black keys,
+   one finger per key. A "position" = notes played without moving the hand (every finger keeps its key). */
+(function (G) {
+  'use strict';
+  const T = G.Tonleiter = G.Tonleiter || {};
+  const isBlack = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+  const white = m => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][((m % 12) + 12) % 12];
+  // semitones from the lower finger to the higher finger: [minPrac, minComf, minRel, maxRel, maxComf, maxPrac]
+  const SPAN = { 12: [-5, -3, 1, 5, 8, 10], 13: [-4, -2, 3, 7, 10, 12], 14: [-3, -1, 5, 9, 12, 14], 15: [-1, 1, 7, 11, 13, 15],
+    23: [1, 1, 1, 2, 3, 5], 24: [1, 1, 3, 4, 5, 7], 25: [2, 2, 5, 6, 8, 10], 34: [1, 1, 1, 2, 2, 4], 35: [1, 1, 3, 4, 5, 7], 45: [1, 1, 1, 2, 3, 5] };
+  const COMB = [null, [], [], [], [], []];
+  for (let bits = 1; bits < 32; bits++) { const c = []; for (let f = 1; f <= 5; f++) if (bits & (1 << (f - 1))) c.push(f); COMB[c.length].push(c); }
+
+  // cost of finger a on key pa together with / followed by finger b on key pb (keys mirrored for the left hand)
+  function pair(a, pa, b, pb, w) {
+    if (a === b) return pa === pb ? 0 : 6.5;
+    if (pa === pb) return 1.2;
+    if (a > b) { const t = a; a = b; b = t; const p = pa; pa = pb; pb = p; const x = w[0]; w = [w[1], x]; }
+    const s = SPAN[a * 10 + b], d = pb - pa; let c = 0;
+    if (d > s[3]) c += 0.5 * (d - s[3]);
+    if (d > s[4]) c += 1.2 * (d - s[4]);
+    if (d < s[2]) c += 0.4 * (s[2] - d);
+    if (d < s[1]) c += 5 * (s[1] - d);
+    if (d < s[0]) c += 3;
+    if (d > 0) c += 0.25 * Math.abs((w[1] - w[0]) - (b - a));
+    return Math.min(6, c);
+  }
+  const fits = (a, pa, b, pb) => { if (a > b) { const t = a; a = b; b = t; const p = pa; pa = pb; pb = p; } return pb > pa && pb - pa <= SPAN[a * 10 + b][5]; };
+
+  // events: [{t, end, notes:[{p, w, black, printed:[..]|null, pref}]}], notes sorted low→high in mirrored pitch
+  function solve(events) {
+    let beam = [{ c: 0, map: [0, null, null, null, null, null], used: [0, -99, -99, -99, -99, -99], last: null, held: [], back: null, as: null, shift: true }];
+    events.forEach((ev, i) => {
+      const n = ev.notes.length;
+      if (n > 5) { beam.forEach(s => { s.skip = true; }); beam = beam.map(s => Object.assign({}, s, { back: s, as: null, shift: false })); return; }
+      const want = [...new Set(ev.notes.flatMap(x => x.printed || []))];
+      let opts = COMB[n].filter(c => want.every(f => c.includes(f)));
+      if (n > 1) opts = opts.filter(c => c.every((f, k) => { const pr = ev.notes[k].printed; return !pr || pr.includes(f) || want.length < n; }));
+      if (!opts.length) opts = COMB[n];
+      const base = opts.map(c => {
+        let x = 0;
+        for (let k = 0; k < n; k++) {
+          const f = c[k], z = ev.notes[k];
+          if (z.black && f === 1) x += n > 1 ? 0.5 : 1.4; if (z.black && f === 5) x += 0.4;
+          if (f === 4) x += 0.15; if (z.pref && z.pref !== f) x += 1.6;
+          if (k) x += 3 * pair(c[k - 1], ev.notes[k - 1].p, f, z.p, [ev.notes[k - 1].w, z.w]);
+        }
+        if (n > 2) x += pair(c[0], ev.notes[0].p, c[n - 1], ev.notes[n - 1].p, [ev.notes[0].w, ev.notes[n - 1].w]);
+        return x;
+      });
+      const next = new Map();
+      for (const s of beam) {
+        const gap = s.last ? ev.t - s.last.end : 1, ioi = s.last ? ev.t - s.last.t : 1, ease = gap > 0.12 ? 0.45 : ioi >= 0.24 ? 0.8 : 1;
+        const held = s.held.filter(h => h.end > ev.t + 1e-4);
+        opts.forEach((c, oi) => {
+          let cost = s.c + base[oi], clash = false, stale = true, slide = 0;
+          const map = s.map.slice();
+          for (let k = 0; k < n; k++) {
+            const f = c[k], z = ev.notes[k], q = map[f];
+            if (q != null && q !== z.p) { if (Math.abs(q - z.p) <= 1 && isBlack(Math.abs(q)) !== z.black && !s.last.as.some((g, j) => g === f && i - s.used[f] <= 1 && s.last.notes[j].p === q)) slide += 0.8; else { clash = true; if (i - s.used[f] < 9) stale = false; } }
+            for (let g = 1; g <= 5; g++) if (g !== f && map[g] != null && !c.includes(g) && !fits(f, z.p, g, map[g])) { clash = true; if (i - s.used[g] < 9) stale = false; }
+          }
+          let mv = 0;
+          if (s.last) for (let k = 0; k < n; k++) { const z = ev.notes[k]; let m = 0; s.last.as.forEach((g, j) => { const y = s.last.notes[j]; m += pair(g, y.p, c[k], z.p, [y.w, z.w]); }); mv += m / s.last.as.length; }
+          cost += (mv / n) * ease + slide;
+          // far jump of a single note: land on the outside finger (low bass = left pinky, high note = right pinky)
+          if (s.last && n === 1) { const from = s.last.notes, z = ev.notes[0]; const up = z.p - from[from.length - 1].p, dn = from[0].p - z.p; if (up > 11) cost += 0.35 * (5 - c[0]); else if (dn > 11) cost += 0.35 * (c[0] - 1); }
+          for (const h of held) c.forEach((f, k) => { if (h.f === f || !fits(h.f, h.p, f, ev.notes[k].p)) cost += 2.5; });
+          const shift = !s.last || clash;
+          if (shift && s.last) { cost += (stale ? 1.2 : 3) * ease; for (let g = 1; g <= 5; g++) map[g] = null; }
+          const used = s.used.slice();
+          c.forEach((f, k) => { map[f] = ev.notes[k].p; used[f] = i; });
+          const key = map.join() + '|' + c.join('');
+          const old = next.get(key); if (old && old.c <= cost) return;
+          next.set(key, { c: cost, map, used, last: { t: ev.t, end: ev.end, as: c, notes: ev.notes }, held: held.concat(c.map((f, k) => ({ f, p: ev.notes[k].p, end: ev.notes[k].end }))), back: s, as: c, shift });
+        });
+      }
+      beam = [...next.values()].sort((a, b) => a.c - b.c).slice(0, 90);
+    });
+    const out = []; let s = beam[0];
+    for (let i = events.length - 1; i >= 0; i--) { out[i] = { as: s.as, shift: s.shift }; s = s.back; }
+    return out;
+  }
+
+  // notes: score notes of both hands (sorted by start). Sets n.fing and n.pos (position number within the hand).
+  const cache = new Map();
+  T.fingerNotes = (notes, key) => {
+    const hit = key && cache.get(key);
+    if (hit && hit.length === notes.length) { notes.forEach((n, i) => { n.fing = hit[i][0]; n.pos = hit[i][1]; }); return; }
+    for (const hand of ['R', 'L']) {
+      const seq = notes.filter(n => n.hand === hand); if (!seq.length) continue;
+      const sg = hand === 'R' ? 1 : -1;
+      // what a printed finger says about the notes after it, while they stay under the same five white keys
+      let base = null;
+      for (const n of seq) {
+        const w = white(n.midi); n._pref = null;
+        if (n.fingers && n.fingers.length === 1) { base = hand === 'R' ? w - (n.fingers[0] - 1) : w - (5 - n.fingers[0]); continue; }
+        if (base == null || w < base || w > base + 4) { base = null; continue; }
+        n._pref = hand === 'R' ? w - base + 1 : 5 - (w - base);
+      }
+      const ev = [];
+      for (const n of seq) {
+        let e = ev[ev.length - 1];
+        if (!e || Math.abs(e.t - n.start) > 1e-4) { e = { t: n.start, end: 0, notes: [] }; ev.push(e); }
+        const same = e.notes.find(x => x.m === n.midi); if (same) { same.src.push(n); same.end = Math.max(same.end, n.start + n.dur); continue; }
+        e.notes.push({ m: n.midi, p: sg * n.midi, w: sg * white(n.midi), black: isBlack(n.midi), end: n.start + n.dur, printed: n.fingers && n.fingers.length ? n.fingers : null, pref: n._pref, src: [n] });
+      }
+      ev.forEach(e => { e.notes.sort((a, b) => a.p - b.p); e.end = Math.max(...e.notes.map(x => x.end)); });
+      const r = solve(ev); let pos = -1;
+      r.forEach((x, i) => { if (x.shift || pos < 0) pos++; ev[i].notes.forEach((z, k) => z.src.forEach(n => { n.fing = x.as ? x.as[k] : null; n.pos = pos; })); });
+    }
+    if (key) { if (cache.size > 40) cache.delete(cache.keys().next().value); cache.set(key, notes.map(n => [n.fing, n.pos])); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* guide.js */
+/* What to practise in a piece: sections of 2–4 bars, the tempo for each, hand positions and hand moves.
+   Follows the sheet-music-breakdown method. Everything is worked out from the score itself. */
+(function (G) {
+  'use strict';
+  const T = G.Tonleiter = G.Tonleiter || {};
+  const white = m => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][((m % 12) + 12) % 12];
+  const HN = { R: 'right', L: 'left' };
+
+  // ---------- tempo, in the unit the metronome clicks ----------
+  // piece.tempo is always quarter notes per minute
+  T.beatOf = p => {
+    const [a, b] = p.M.split('/').map(Number);
+    if (b === 8 && a % 3 === 0 && a > 3) return { sym: '♩.', mul: 2 / 3, name: 'dotted quarter' };
+    if (b === 8) return { sym: '♪', mul: 2, name: 'eighth note' };
+    return { sym: '♩', mul: 1, name: 'quarter note' };
+  };
+  T.bpm = (p, pct = 1) => Math.round(p.tempo * T.beatOf(p).mul * pct);
+  T.bpmTxt = (p, pct = 1) => T.beatOf(p).sym + ' = ' + T.bpm(p, pct);
+
+  T.guide = (sc, p) => {
+    if (sc._guide) return sc._guide;
+    const notes = sc.notes, hands = ['R', 'L'].filter(h => notes.some(n => n.hand === h));
+    const pick = sc.vo.getPickupLength ? sc.vo.getPickupLength() : 0, hasPickup = pick > 0;
+    const [ma, mb] = p.M.split('/').map(Number), barW = ma / mb, beatW = mb === 8 && ma % 3 === 0 && ma > 3 ? 3 / 8 : 1 / mb;
+    const bl = mm => hasPickup ? mm : mm + 1;
+    const bars = (a, b) => (hasPickup && a === 0) ? (b === 0 ? 'Upbeat' : b === 1 ? 'Upbeat + bar 1' : 'Upbeat + bars 1–' + bl(b)) : a === b ? 'Bar ' + bl(a) : 'Bars ' + bl(a) + '–' + bl(b);
+    const barStart = mm => hasPickup ? (mm === 0 ? 0 : pick + (mm - 1) * barW) : mm * barW;
+    const beat = n => {
+      if (hasPickup && n.mm === 0) return '';
+      const x = (n.start - barStart(n.mm)) / beatW; if (x < -1e-6 || x > barW / beatW) return '';
+      const k = Math.floor(x + 1e-6), fr = x - k;
+      return 'beat ' + (k + 1) + (fr < 1e-3 ? '' : Math.abs(fr - 0.5) < 1e-3 ? '&' : fr < 0.5 ? ' (just after)' : ' (late)');
+    };
+
+    // ---------- hand positions ----------
+    const pos = {};
+    for (const h of hands) {
+      const seq = notes.filter(n => n.hand === h && n.pos != null), list = [];
+      for (const n of seq) {
+        let q = list[list.length - 1];
+        if (!q || q.id !== n.pos) { q = { id: n.pos, hand: h, mm: n.mm, start: n.start, notes: [] }; list.push(q); }
+        q.notes.push(n);
+      }
+      list.forEach((q, i) => { q.beat = beat(q.notes[0]); q.keys = keysOf(q.notes); q.name = nameOf(h, q.keys); q.move = i ? moveOf(h, list[i - 1], q) : null; });
+      pos[h] = list;
+    }
+    function keysOf(ns) {      // [{f, nm, m}] low → high, one entry per finger and key
+      const seen = new Map();
+      ns.forEach(n => { if (n.fing && !seen.has(n.fing + ':' + n.midi)) seen.set(n.fing + ':' + n.midi, { f: n.fing, nm: n.nm, m: n.midi }); });
+      return [...seen.values()].sort((a, b) => a.m - b.m || a.f - b.f);
+    }
+    function nameOf(h, k) {     // "C position": the thumb (RH) or pinky (LH) side of five neighbouring white-key places
+      if (k.length < 3) return '';
+      const base = x => h === 'R' ? white(x.m) - (x.f - 1) : white(x.m) - (5 - x.f), b = base(k[0]);
+      if (!k.every(x => base(x) === b)) return '';
+      const low = k.find(x => x.f === (h === 'R' ? 1 : 5)); return low ? low.nm.replace(/\d+$/, '') + ' position' : '';
+    }
+    function moveOf(h, a, b) {
+      const lastT = a.notes[a.notes.length - 1].start, A = a.notes.filter(n => Math.abs(n.start - lastT) < 1e-4), t0 = b.notes[0].start, B = b.notes.filter(n => Math.abs(n.start - t0) < 1e-4);
+      const kept = B.length > 1 ? B.find(n => A.some(x => x.midi === n.midi && x.fing === n.fing)) : null;
+      const land = B.length > 1 ? 'the chord ' + B.slice().sort((x, y) => x.midi - y.midi).map(n => n.nm).join('–') : B[0].nm;
+      if (kept) return { kind: 'shape', txt: `keep finger ${kept.fing} on ${kept.nm}, move the others to ${land}` };
+      let d = 1e9; A.forEach(x => B.forEach(y => { if (Math.abs(y.midi - x.midi) < Math.abs(d)) d = y.midi - x.midi; }));
+      const up = d > 0, out = h === 'R' ? up : !up;    // out = away from the thumb side
+      if (A.length === 1 && B.length === 1) {
+        const fa = A[0].fing, fb = B[0].fing;
+        if (d === 0) return { kind: 'swap', txt: `change to finger ${fb} on ${land}` };
+        if (Math.abs(d) <= 5 && fb === 1 && fa > 1 && out) return { kind: 'under', txt: `thumb passes under finger ${fa} to ${land}` };
+        if (Math.abs(d) <= 5 && fa === 1 && fb > 1 && !out) return { kind: 'over', txt: `finger ${fb} crosses over the thumb to ${land}` };
+      }
+      const f = B.length === 1 ? `, finger ${B[0].fing} on ${land}` : ` to ${land}`, dir = d === 0 ? '' : up ? ' up' : ' down';
+      if (Math.abs(d) >= 8) return { kind: 'jump', txt: `hand jumps${dir}${f}` };
+      return { kind: 'move', txt: `hand moves${dir}${f}` };
+    }
+
+    // ---------- how hard each bar is, and why ----------
+    const nb = sc.bars, B = Array.from({ length: nb }, (_, mm) => ({ mm, score: 0, why: new Map() }));
+    const add = (mm, pts, why) => { const b = B[mm]; if (!b) return; b.score += pts; b.why.set(why, (b.why.get(why) || 0) + pts); };
+    const nps = {};   // notes per second at full tempo, busiest beat of each bar, per hand
+    for (const h of hands) {
+      const at = [...new Set(notes.filter(n => n.hand === h).map(n => Math.round(n.start * 1e5) / 1e5))].map(s => ({ s, mm: notes.find(n => n.hand === h && Math.abs(n.start - s) < 1e-4).mm }));
+      const w = 0.25, r = nps[h] = Array(nb).fill(0);
+      at.forEach((x, i) => { let c = 0; for (let j = i; j < at.length && at[j].s < x.s + w - 1e-4; j++) c++; r[x.mm] = Math.max(r[x.mm], c / (w * 240 / p.tempo)); });
+      r.forEach((v, mm) => { if (v > 2.2) add(mm, Math.min(2, (v - 2) * 0.6), v >= 4 ? 'fast notes' : 'quick notes'); });
+      const pts = { under: 0.7, over: 0.7, jump: 1, move: 0.6, shape: 0.4, swap: 0.3 };
+      pos[h].forEach(q => { if (q.move) add(q.mm, pts[q.move.kind], { under: `${HN[h]} thumb passes under`, over: `${HN[h]} hand crosses over the thumb`, jump: `${HN[h]} hand jumps`, move: `${HN[h]} hand changes position`, shape: `${HN[h]} hand changes chord`, swap: `${HN[h]} hand swaps fingers` }[q.move.kind]); });
+    }
+    if (hands.length > 1) for (let mm = 0; mm < nb; mm++) {
+      const st = h => new Set(notes.filter(n => n.mm === mm && n.hand === h).map(n => Math.round(n.start * 1e4))), r = st('R'), l = st('L');
+      if (r.size > 1 && l.size > 1) { const all = new Set([...r, ...l]), both = [...r].filter(x => l.has(x)).length; if (both < Math.min(r.size, l.size) || (all.size > 3 && both < all.size / 2)) add(mm, 0.8, 'the hands play different rhythms'); }
+    }
+    const reasons = bs => { const m = new Map(); bs.forEach(b => b.why.forEach((v, k) => m.set(k, (m.get(k) || 0) + v))); return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]); };
+    const hard = B.filter(b => b.score > 0.5).sort((a, b) => b.score - a.score).slice(0, 3).map(b => ({ mm: b.mm, score: b.score, why: reasons([b]) }));
+
+    // ---------- sections ----------
+    const size = nb >= 12 ? 4 : 2, secs = [];
+    for (let a = 0; a < nb;) { let b = a + size - 1 + (hasPickup && a === 0 ? 1 : 0); if (nb - 1 - b < size / 2) b = nb - 1; b = Math.min(b, nb - 1); secs.push({ a, b }); a = b + 1; }
+    const sig = B.map((_, mm) => notes.filter(n => n.mm === mm).map(n => [n.hand, n.midi, Math.round((n.start - barStart(mm)) * 1e4), Math.round(n.dur * 1e4)].join('.')).join(' '));
+    secs.forEach((s, i) => {
+      s.i = i; s.key = s.a + '-' + s.b; s.label = bars(s.a, s.b);
+      const bs = B.slice(s.a, s.b + 1), len = s.b - s.a + 1;
+      s.score = bs.reduce((x, b) => x + b.score, 0) / len; s.why = reasons(bs);
+      s.hands = hands.filter(h => notes.some(n => n.hand === h && n.mm >= s.a && n.mm <= s.b));
+      for (let q = 0; q + len <= s.a && s.same == null; q++) if (sig.slice(q, q + len).join('|') === sig.slice(s.a, s.b + 1).join('|')) { s.same = q; s.sameTxt = bars(q, q + len - 1).replace('Bar', 'bar'); }
+      // first tempo: slow enough that the fastest spot is about 2½ notes a second, a little slower when it is hard
+      const top = Math.max(0.1, ...s.hands.flatMap(h => nps[h].slice(s.a, s.b + 1)));
+      const pct = Math.max(0.4, Math.min(0.75, 2.5 / top) * (s.score > 1.6 ? 0.85 : 1)), full = T.bpm(p);
+      s.start = Math.max(0.4, Math.round(full * pct / 2) * 2 / full);
+      // what each hand does, bar by bar; bars that repeat an earlier bar are listed together
+      s.pos = {};
+      for (const h of s.hands) {
+        const rows = [];
+        for (let mm = s.a; mm <= s.b; mm++) {
+          const items = pos[h].filter(q => q.notes.some(n => n.mm === mm) && (q.mm === mm || rows.length === 0)).map(q => ({ q, keys: keysOf(q.notes.filter(n => n.mm >= s.a && n.mm <= s.b)), name: q.name, fresh: q.mm === mm && !!q.move }));
+          if (!items.length) continue;
+          const k = items.map(x => x.keys.map(z => z.f + z.nm).join(' ')).join('/'), old = rows.find(r => r.k === k && r.mms[0] !== s.a);
+          if (old) old.mms.push(mm); else rows.push({ k, mms: [mm], items });
+        }
+        s.pos[h] = rows;
+      }
+    });
+    // hard / medium / easy: judged against the rest of the piece, so the label says where to spend the time
+    const mid = secs.map(s => s.score).sort((x, y) => x - y)[Math.floor(secs.length / 2)];
+    secs.forEach(s => { s.level = s.score > 1.6 && s.score >= 1.15 * mid ? 'hard' : s.score <= 0.6 || (mid > 1.6 && s.score < 0.75 * mid) ? 'easy' : 'medium'; });
+    const order = secs.filter(s => s.same == null).sort((x, y) => y.score - x.score);
+    return sc._guide = { hands, pos, hard, secs, order, bl, bars, hasPickup, keysOf, start: Math.min(...secs.map(s => s.start)) };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* core.js */
 /* Tonleiter core: state, audio, input (mic / MIDI / keys), piano widget, score, practice engine */
 (function () {
@@ -1965,6 +2240,25 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   T.now = () => (ctx ? ctx.currentTime : performance.now() / 1000);
   T.setVolume = v => { S.settings.vol = volOK(v); if (master) master.gain.value = S.settings.vol; };
   const selfPlayed = [];
+  // every sound that is playing or still to come, so "Stop" can really stop it (a whole piece is scheduled ahead)
+  const voices = new Set();
+  const track = (osc, g, when, end) => { const v = { osc, g, when, end }; voices.add(v); osc[0].onended = () => { voices.delete(v); try { g.disconnect(); } catch (e) { } }; };
+  T.soundLeft = () => { if (!ctx) return 0; const now = ctx.currentTime; let m = 0; voices.forEach(v => { m = Math.max(m, v.end - now); }); return m; };
+  T.stopSound = () => {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    voices.forEach(v => {
+      try {
+        if (v.when > now) v.g.disconnect();
+        else { const x = v.g.gain.value; v.g.gain.cancelScheduledValues(0); v.g.gain.setValueAtTime(x, now); v.g.gain.linearRampToValueAtTime(0, now + 0.06); }
+        v.osc.forEach(o => o.stop(now + 0.08));
+      } catch (e) { }
+    });
+    voices.clear();
+    for (let i = selfPlayed.length - 1; i >= 0; i--) if (selfPlayed[i].t > now) selfPlayed.splice(i, 1);   // these will never sound: the mic must not ignore them
+  };
+  // the big stop: ends a running Listen / Play-along and every other sound
+  T.stopAll = () => { if (T._sess && T._sess.alive) T._sess.stop(); if (T._game && T._game.alive && T._game.halt) T._game.halt(); T.stopSound(); T.emit('stopped'); };
   T.playNote = (m, when, dur = 0.6, vel = 0.7) => {
     const c = T.audio(); when = Math.max(when || c.currentTime, c.currentTime);
     const f = 440 * Math.pow(2, (m - 69) / 12), o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
@@ -1977,14 +2271,14 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(peak, when + 0.006);
     g.gain.setTargetAtTime(peak * 0.35, when + 0.01, decay * 0.18); g.gain.setTargetAtTime(0.0001, end, 0.08);
     o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
-    o.start(when); o2.start(when); o.stop(end + 0.6); o2.stop(end + 0.6);
+    o.start(when); o2.start(when); o.stop(end + 0.6); o2.stop(end + 0.6); track([o, o2], g, when, end);
     selfPlayed.push({ m, t: when }); while (selfPlayed.length > 200) selfPlayed.shift();
   };
   T.click = (when, accent) => {
     const c = T.audio(), o = c.createOscillator(), g = c.createGain();
     o.type = 'square'; o.frequency.value = accent ? 1760 : 1175;
     g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(1e-4, 0.16 * S.settings.met * (accent ? 1.3 : 1)), when + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
-    o.connect(g); g.connect(master); o.start(when); o.stop(when + 0.07);
+    o.connect(g); g.connect(master); o.start(when); o.stop(when + 0.07); track([o], g, when, when + 0.07);
     selfPlayed.push({ m: -1, t: when });
   };
 
@@ -2158,6 +2452,8 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       const per = w > 900 ? dense + (dense === 4 ? 0 : 1) : w > 620 ? Math.max(2, dense - 1) : 2;
       const vo = ABCJS.renderAbc(this.el, abc, { add_classes: true, staffwidth: w - 10, scale: w < 520 ? 0.85 : 1, wrap: { minSpacing: 1.6, maxSpacing: 2.8, preferredMeasuresPerLine: per }, paddingtop: 6, paddingbottom: 6, paddingleft: 4, paddingright: 4, foregroundColor: '#1b1814', clickListener: (el) => this.onClick && this.onClick(el) })[0];
       this.vo = vo; this.svg = this.el.querySelector('svg');
+      // abcjs counts an upbeat as bar 1. On paper it isn't: shift the printed numbers so they match the text.
+      if (vo.getPickupLength && vo.getPickupLength() > 0) $$('.abcjs-bar-number', this.el).forEach(e => { const t = e.querySelector('tspan') || e; if (/^\d+$/.test(t.textContent.trim())) t.textContent = +t.textContent - 1; });
       const seq = vo.setUpAudio({});
       const notes = [];
       seq.tracks.forEach(tr => tr.forEach(e => {
@@ -2166,8 +2462,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         const els = el && el.abselem ? el.abselem.elemset : [];
         let mm = 0; const cls = els[0] && els[0].getAttribute('class'); const mt = cls && cls.match(/abcjs-mm(\d+)/); if (mt) mm = +mt[1];
         const lt = cls && cls.match(/abcjs-l(\d+)/);
-        const deco = (el && el.decoration || []).find(d => /^[1-5]$/.test(d));
-        notes.push({ midi: e.pitch, start: e.start, dur: e.duration, hand: r.hand, voice: r.voice, els, mm, line: lt ? +lt[1] : 0, finger: deco ? +deco : null, ch: e.startChar });
+        const fgs = (el && el.decoration || []).filter(d => /^[1-5]$/.test(d)).map(Number), deco = fgs[0];
+        // the name as written on the page (E♭ and D♯ are the same key, but not the same note)
+        const wr = (el && el.pitches || []).map(p => ({ l: ((p.pitch % 7) + 7) % 7, o: Math.floor(p.pitch / 7) + 4 })).map(x => Object.assign(x, { acc: e.pitch - ((x.o + 1) * 12 + [0, 2, 4, 5, 7, 9, 11][x.l]) })).sort((a, b) => Math.abs(a.acc) - Math.abs(b.acc))[0];
+        const nm = wr && Math.abs(wr.acc) <= 2 ? 'CDEFGAB'[wr.l] + ['𝄫', '♭', '', '♯', '𝄪'][wr.acc + 2] + wr.o : T.name(e.pitch);
+        notes.push({ midi: e.pitch, start: e.start, dur: e.duration, hand: r.hand, voice: r.voice, els, mm, line: lt ? +lt[1] : 0, finger: deco || null, fingers: fgs, nm, ch: e.startChar });
       }));
       notes.sort((a, b) => a.start - b.start || a.midi - b.midi);
       const steps = [];
@@ -2179,32 +2478,14 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       }
       steps.forEach((s, i) => s.i = i);
       this.notes = notes; this.steps = steps;
-      this.bars = Math.max(0, ...notes.map(n => n.mm)) + 1;
+      this.bars = Math.max(0, ...notes.map(n => n.mm), ...$$('.abcjs-note', this.el).map(e => +((e.getAttribute('class') || '').match(/abcjs-mm(\d+)/) || [0, 0])[1])) + 1;   // a last bar that only holds a tied note counts too
       this.secPerWhole = 240 / this.piece.tempo;
       this.fingerMap();
       this.boxes = new Map(); this.marks.clear();
       return this;
     }
-    // finger numbers: printed ones, else derived from five-finger windows
-    fingerMap() {
-      const white = m => { const pc = m % 12, oct = Math.floor(m / 12); const idx = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc]; return oct * 7 + idx; };
-      for (const hand of ['R', 'L']) {
-        const seq = this.notes.filter(n => n.hand === hand);
-        let base = null;
-        for (let i = 0; i < seq.length; i++) {
-          const n = seq[i];
-          if (n.finger) { base = hand === 'R' ? white(n.midi) - (n.finger - 1) : white(n.midi) - (5 - n.finger); n.fing = n.finger; continue; }
-          if (base == null || white(n.midi) < base || white(n.midi) > base + 4) {
-            // start a window at this note, extend to cover upcoming notes if possible
-            let lo = white(n.midi), hi = lo;
-            for (let j = i; j < seq.length && j < i + 12; j++) { const w = white(seq[j].midi); const nlo = Math.min(lo, w), nhi = Math.max(hi, w); if (nhi - nlo > 4) break; lo = nlo; hi = nhi; if (seq[j].finger) break; }
-            base = lo;
-          }
-          const d = white(n.midi) - base; n.fing = hand === 'R' ? d + 1 : 5 - d;
-          if (n.fing < 1 || n.fing > 5) n.fing = null;
-        }
-      }
-    }
+    // finger numbers and hand positions: printed fingers kept, the rest worked out (fingering.js)
+    fingerMap() { T.fingerNotes(this.notes, this.abc); }
     stepsFor(hands, fromBar = 0, toBar = 1e9) {
       return this.steps.map(s => Object.assign({}, s, { act: s.notes.filter(n => hands.includes(n.hand)) }))
         .filter(s => s.act.length && s.mm >= fromBar && s.mm <= toBar);
@@ -2244,7 +2525,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   // opts: {mode: 'listen'|'wait'|'play', hands: ['R','L'], from, to, tempoPct, metronome, piano, onStep, onEnd}
   class Session {
     constructor(score, o) { this.sc = score; this.o = o; this.res = { correct: 0, wrong: 0, missed: 0, total: 0, bars: {}, deltas: [], perfect: 0, good: 0 }; this.alive = true; }
-    stop(silent) { this.alive = false; I.setRange(36, 100); if (this.off) this.off(); if (this.raf) cancelAnimationFrame(this.raf); T.onSpace = null; I.expect([]); this.sc.box(-1); if (this.o.piano) this.o.piano.setDown([]); if (!silent && this.o.onEnd) this.o.onEnd(this.res, this); }
+    stop(silent) { this.alive = false; if (!this.finished) T.stopSound(); I.setRange(36, 100); if (this.off) this.off(); if (this.raf) cancelAnimationFrame(this.raf); T.onSpace = null; I.expect([]); this.sc.box(-1); if (this.o.piano) this.o.piano.setDown([]); if (!silent && this.o.onEnd) this.o.onEnd(this.res, this); }
     barMiss(mm) { this.res.bars[mm] = (this.res.bars[mm] || 0) + 1; }
     hint(step) {
       const p = this.o.piano; if (!p) return;
@@ -2272,7 +2553,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       };
       const show = () => {
         sc.unmark('n-cur'); const s = this.steps[i];
-        if (!s) return this.stop();
+        if (!s) { this.finished = true; return this.stop(); }
         sc.mark(s.act, 'n-cur'); sc.box(s.mm); this.hint(s);
         got = new Set(); this.stepBad = false; I.expect(s.act.map(n => n.midi)); this.stepT = T.now(); this.stepDone = false;
         if (this.o.playEach) { s.act.forEach(n => T.playNote(n.midi, 0, 0.6, 0.6)); this.quietUntil = T.now() + 0.9; }   // hear it, then play it
@@ -2389,7 +2670,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         keys(now);
         if (k < 0 && o.onCount) { const left = Math.ceil((T0 - now) / (beatW * spw)); if (left !== cd && left > 0) { cd = left; o.onCount(left); } }
         if (o.mode === 'play') for (const e of this.exp) if (!e.hit && !e.missed && now > e.t + this.win) { e.missed = true; if (I.status() !== 'keys' || this.res.correct || this.res.wrong) T.noteStat(e.n.midi, false); this.res.missed++; this.barMiss(e.s.mm); sc.mark([e.n], 'n-miss'); }
-        if (now > endT + 0.4) { this.res.done = true; return this.stop(); }
+        if (now > endT + 0.4) { this.res.done = this.finished = true; return this.stop(); }
         this.raf = requestAnimationFrame(tick);
       };
       this.raf = requestAnimationFrame(tick);
@@ -2430,9 +2711,24 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   const allFloors = () => T.FLOORS.concat(customFloors(), libFloors());
   const need = f => f.boss ? 2 : 1;
   const cleared = f => { const s = S.floors[f.id]; if (f.lib || f.custom) return !!(s && s.stars >= 1); return !!(s && s.quiz && s.stars >= need(f)); };
-  const unlocked = f => f.custom || (f.lib ? wingOpen(f.w) : (f.n === 1 || cleared(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars))));
+  // Every floor can be opened. "Unlocked" = on J's path so far; floors further up are shown dimmed with a skip option.
+  const skipped = f => !!(S.floors[f.id] && S.floors[f.id].skipped) && !cleared(f);
+  const passed = f => cleared(f) || skipped(f);
+  const unlocked = f => f.custom || (f.lib ? wingOpen(f.w) : (f.n === 1 || passed(f) || passed(T.FLOORS[f.n - 2]) || !!(S.floors[f.id] && (S.floors[f.id].quiz || S.floors[f.id].stars))));
   const wingOpen = w => !!S.settings.allPieces || unlocked(T.FLOORS.find(f => f.w === w));
-  const current = () => T.FLOORS.find(f => !cleared(f)) || T.FLOORS[T.FLOORS.length - 1];
+  const current = () => T.FLOORS.find(f => !passed(f)) || T.FLOORS[T.FLOORS.length - 1];
+  const span = (a, b) => a === b ? 'Floor ' + a : 'Floors ' + a + '–' + b;
+  // make floor n the current one: everything open below it is marked as skipped (no stars, can be played any time)
+  function skipTo(n) {
+    const ids = T.FLOORS.filter(f => f.n < n && !passed(f)).map(f => { T.fs(f.id).skipped = true; return f.id; });
+    if (ids.length) S.lastSkip = ids; T.save();
+    location.hash = 'floor-' + n; if (location.hash === '#floor-' + n) route();
+    T.toast('You are now on Floor ' + n + '.');
+  }
+  function undoSkip() { (S.lastSkip || []).forEach(id => { if (S.floors[id]) S.floors[id].skipped = false; }); S.lastSkip = null; T.save(); route(); T.toast('Skip undone. You are back on Floor ' + current().n + '.'); }
+  // "You skipped Floors 3–7. Undo"
+  const undoHtml = () => { const fl = (S.lastSkip || []).map(id => T.FLOORS.find(f => f.id === id)).filter(f => f && skipped(f)); return fl.length ? `<span class="skipnote">You skipped ${span(fl[0].n, fl[fl.length - 1].n)}. <button class="linkbtn" data-undo>Undo</button></span>` : ''; };
+  const bindSkip = el => { $$('[data-skip]', el).forEach(b => b.onclick = () => skipTo(+b.dataset.skip)); $$('[data-undo]', el).forEach(b => b.onclick = undoSkip); };
   const nCleared = () => T.FLOORS.filter(cleared).length;
   const totalStars = () => T.FLOORS.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0);
   function rank() {
@@ -2452,22 +2748,32 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       <a class="brand" href="#tower"><svg viewBox="0 0 40 40" class="logo"><rect x="11" y="4" width="18" height="7" rx="1.5"/><rect x="9" y="12" width="22" height="7" rx="1.5"/><rect x="7" y="20" width="26" height="7" rx="1.5"/><rect x="5" y="28" width="30" height="8" rx="1.5"/><rect x="15" y="4" width="3" height="4"/><rect x="22" y="4" width="3" height="4"/><rect x="14" y="12" width="3" height="4"/><rect x="23" y="12" width="3" height="4"/></svg><span>Tonleiter</span></a>
       <nav class="nav">${[['tower', 'Tower'], ['pieces', 'Pieces'], ['climb', 'Scale Climb'], ['drills', 'Games'], ['stats', 'Stats'], ['syllabus', 'Syllabus'], ['settings', 'Settings']].map(([h, l]) => `<a href="#${h}" class="${navOn(h) ? 'on' : ''}">${l}</a>`).join('')}</nav>
       <div class="hstats">
-        <span class="chip" title="Rank">${esc(r.title)}</span>
+        <button class="chip stopchip" id="stopchip" title="Stop all sound (Esc)"><i></i>Stop music</button>
+        <span class="chip rankchip" title="Rank">${esc(r.title)}</span>
         <span class="xp" title="${S.xp} XP · ${250 - S.xp % 250} to next level"><b>Lv ${lvl + 1}</b><span class="bar"><i style="width:${pct}%"></i></span></span>
         <span class="chip streak" title="Days in a row">${FLAME}${st}</span>
         ${T.installEvt ? '<button class="chip install" id="instchip" title="Install Tonleiter as a desktop app">Install app</button>' : ''}
         <button class="chip ichip ${inp}" id="inpchip" title="${inp === 'midi' ? 'Input' : 'Click to switch the microphone on or off'}">${inp === 'mic' ? 'Mic on' : inp === 'midi' ? 'MIDI' : 'Mic off'}</button>
       </div>`;
+    $('#stopchip').onclick = T.stopAll; showStop();
     $('#inpchip').onclick = () => { if (I.status() === 'midi') location.hash = 'settings'; else if (I.mic) I.stopMic(); else I.startMic(); };
     if ($('#instchip')) $('#instchip').onclick = T.install;
   }
+  // the stop button shows while music plays (single key taps are too short to need it)
+  const playing = () => (T._sess && T._sess.alive && T._sess.o.mode !== 'wait') || T.soundLeft() > (stopOn ? 0.05 : 1.2);
+  let stopOn = false;
+  function showStop() { stopOn = playing(); const b = $('#stopchip'); if (b) b.parentElement.classList.toggle('playing', stopOn); }
+  setInterval(showStop, 150);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') T.stopAll(); });
   T.on('xp', header); T.on('input', header);
+  // bars pinned under the header follow its real height
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hh', $('#hdr').offsetHeight + 'px')).observe($('#hdr'));
 
   // ---------- router ----------
   let cleanup = null;
   const reset = () => { if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; } };
   function route() {
-    reset();
+    reset(); T.stopSound();
     const h = location.hash.slice(1) || 'tower';
     header(); window.scrollTo(0, 0);
     if (h.startsWith('floor-')) return floorView(h.slice(6));
@@ -2502,7 +2808,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const left = Math.max(0, last.n - (cleared(last) ? last.n : cur.n - 1));
     return `<section class="card goalcard"><small class="eyebrow">Your goal</small><h2>The complete Für Elise</h2>
       <ol class="gsteps">${steps.map(x => { const s = S.floors[x.f.id] || {}, un = unlocked(x.f), cl = cleared(x.f);
-        return `<li class="${cl ? 'done' : ''} ${un ? '' : 'locked'}">${un ? `<a href="#floor-${x.f.n}">` : '<span>'}<b>${esc(x.l)}</b><small>Floor ${x.f.n}</small>${stars(s.stars || 0)}${un ? '</a>' : '</span>'}</li>`; }).join('')}</ol>
+        return `<li class="${cl ? 'done' : ''} ${un ? '' : 'ahead'}"><a href="#floor-${x.f.n}"><b>${esc(x.l)}</b><small>Floor ${x.f.n}</small>${stars(s.stars || 0)}</a></li>`; }).join('')}</ol>
       <p class="muted small">${done === steps.length ? 'Goal reached — you can play the whole of Für Elise.' : done ? done + ' of ' + steps.length + ' parts learned · ' + left + ' floors to the final boss.' : left + ' floors to go. Every floor on the way builds a skill the piece needs.'}</p></section>`;
   }
   function towerView() {
@@ -2515,13 +2821,13 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       const done = fl.filter(cleared).length;
       tower += `<div class="landing"><div><b>Wing ${wg.n <= 7 ? wg.n : '★'} · ${esc(wg.name)}</b><span>${esc(wg.level)}</span></div><em>${wg.n <= 7 ? done + '/' + fl.length : ''}</em></div>`;
       const room = lib.filter(f => f.w === wg.n);
-      if (room.length) { const open = wingOpen(wg.n), got = room.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0); tower += `<a class="room ${open ? '' : 'locked'}" ${open ? `href="#pieces-w${wg.n}"` : 'aria-disabled="true"'}>${NOTE}<span><b>Music room</b> · ${room.length} piece${room.length > 1 ? 's' : ''}${open ? '' : ' · opens with this wing'}</span><em>${open ? stars(Math.min(3, Math.round(got / room.length)), 3) + `<small>${got}/${room.length * 3}</small>` : LOCK}</em></a>`; }
+      if (room.length) { const open = wingOpen(wg.n), got = room.reduce((a, f) => a + ((S.floors[f.id] || {}).stars || 0), 0); tower += `<a class="room ${open ? '' : 'ahead'}" href="#pieces-w${wg.n}">${NOTE}<span><b>Music room</b> · ${room.length} piece${room.length > 1 ? 's' : ''}</span><em>${stars(Math.min(3, Math.round(got / room.length)), 3)}<small>${got}/${room.length * 3}</small></em></a>`; }
       for (const f of fl) {
         const s = S.floors[f.id] || {}, un = unlocked(f), cl = cleared(f), isCur = f === cur;
-        tower += `<a class="floor ${cl ? 'done' : ''} ${un ? '' : 'locked'} ${isCur ? 'cur' : ''} ${f.boss ? 'boss' : ''}" ${un ? `href="#floor-${f.n}"` : 'aria-disabled="true"'} id="fl-${f.n}">
+        tower += `<a class="floor ${cl ? 'done' : ''} ${un ? '' : 'ahead'} ${skipped(f) ? 'skipped' : ''} ${isCur ? 'cur' : ''} ${f.boss ? 'boss' : ''}" href="#floor-${f.n}" id="fl-${f.n}">
           <span class="fnum">${f.custom ? '+' : f.n}</span>
           <span class="fmain"><b>${esc(f.title)}</b><small>${esc(f.piece.title)} · ${esc(f.piece.by || '')}</small></span>
-          <span class="fstat">${un ? stars(s.stars || 0) : LOCK}${isCur ? '<em class="here">You are here</em>' : ''}</span></a>`;
+          <span class="fstat">${stars(s.stars || 0)}${isCur ? '<em class="here">You are here</em>' : skipped(f) ? '<em class="tag">Skipped</em>' : un ? '' : '<em class="tag">Skip ahead</em>'}</span></a>`;
       }
     }
     const plan = todayPlan();
@@ -2533,6 +2839,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
           <h1>Floor ${cur.n}: ${esc(cur.title)}</h1>
           <p>${esc(cur.piece.title)} — ${esc(cur.piece.by)}</p>
           <a class="btn primary big" href="#floor-${cur.n}">Continue climbing</a>
+          ${cur.n < T.FLOORS.length ? `<div class="skiprow"><button class="linkbtn" data-skip="${cur.n + 1}">Skip this floor</button><label>or go to floor <select id="jump">${T.FLOORS.map(f => `<option value="${f.n}" ${f === cur ? 'selected' : ''}>${f.n} · ${esc(f.title)}</option>`).join('')}</select></label></div>` : ''}${undoHtml()}
           <div class="kpis"><div><b>${nCleared()}</b><span>of ${T.FLOORS.length} floors</span></div><div><b>${totalStars()}</b><span>stars</span></div><div><b>${T.streak()}</b><span>day streak</span></div><div><b>${Math.round(d.min)}</b><span>min today</span></div></div>
           <div class="rank"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></div>
         </section>
@@ -2545,20 +2852,27 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         </section>
         <section class="card how">
           <h2>How a floor works</h2>
-          <ol><li><b>Learn</b> one theory idea (bullets + keyboard).</li><li><b>Check</b>: 4 of 5 questions right.</li><li><b>Breakdown</b>: hand positions, hard spots, chunks.</li><li><b>Practice</b>: wait mode ≥ 85% earns ★ and opens the next floor. Bosses need ★★ (play-along).</li></ol>
+          <ol><li><b>Learn</b> one theory idea (bullets + keyboard).</li><li><b>Check</b>: 4 of 5 questions right.</li><li><b>Breakdown</b>: hand positions, hard spots, chunks.</li><li><b>Practice</b>: wait mode ≥ 85% earns ★ and clears the floor. Bosses need ★★ (play-along).</li><li>Too easy? <b>Skip</b> it, or open any floor in the tower.</li></ol>
         </section>
       </aside>
       <section class="tower" aria-label="Tower">${tower}<div class="ground">Ground floor · you started here</div></section>
     </div>`;
+    bindSkip(app()); if ($('#jump')) $('#jump').onchange = e => { location.hash = 'floor-' + e.target.value; };
     const el = $('#fl-' + cur.n); if (el && innerWidth > 980) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60);
   }
 
   // ================= FLOOR =================
+  function skipBar(f) {
+    if (f.lib || f.custom || cleared(f)) return '';
+    const cur = current();
+    if (skipped(f)) return `<div class="skipbar"><span>You skipped this floor. You can still play it for stars.</span><button class="btn sm" id="unskip">Put it back on my path</button></div>`;
+    if (f.n > cur.n) return `<div class="skipbar"><span>Your path is at Floor ${cur.n}. You can try this floor now, or move here for good (${span(cur.n, f.n - 1)} will be marked as skipped).</span><button class="btn sm primary" data-skip="${f.n}">Skip to Floor ${f.n}</button></div>`;
+    return `<div class="skipbar"><span>${undoHtml() || 'Already know this?'}</span>${f.n < T.FLOORS.length ? `<button class="btn sm" data-skip="${f.n + 1}">Skip this floor →</button>` : ''}</div>`;
+  }
   function floorView(arg) {
     const [nStr, tabArg] = arg.split('-');
     const n = +nStr, f = allFloors().find(x => x.n === n);
     if (!f) { location.hash = 'tower'; return; }
-    if (!unlocked(f)) { T.toast(f.lib ? 'This piece opens when you reach Wing ' + f.w + '.' : 'Clear the floor below first.'); location.hash = f.lib ? 'pieces' : 'tower'; return; }
     const s = T.fs(f.id), wing = T.WINGS[f.w - 1];
     const tabs = f.custom || f.lib ? ['breakdown', 'practice'] : ['learn', 'check', 'breakdown', 'practice'];
     let tab = tabs.includes(tabArg) ? tabArg : (f.custom || f.lib ? 'breakdown' : s.quiz ? 'breakdown' : 'learn');
@@ -2571,11 +2885,13 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
           <div class="fst">${stars(s.stars || 0)}<small>${f.lib ? (cleared(f) ? 'In your repertoire' : 'Optional · ★ adds it to your repertoire') : cleared(f) ? 'Cleared' : f.boss ? 'Boss: needs ★★' : 'Needs ★'}</small></div>
           <nav class="tabs">${tabs.map((t, i) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}"><i>${i + 1}</i>${{ learn: 'Learn', check: 'Check', breakdown: 'Breakdown', practice: 'Practice' }[t]}${t === 'check' && s.quiz ? ' ✓' : ''}</button>`).join('')}</nav>
         </header>
+        ${skipBar(f)}
         <div id="ftab"></div>
       </div>`;
+    bindSkip(app()); if ($('#unskip')) $('#unskip').onclick = () => { s.skipped = false; T.save(); route(); };
     const show = t => {
-      tab = t; $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-      if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+      tab = t; $('.floorpage').dataset.tab = t; $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+      reset(); T.stopSound();
       ({ learn: learnTab, check: checkTab, breakdown: breakdownTab, practice: practiceTab })[t](f, $('#ftab'), show);
     };
     $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
@@ -2638,7 +2954,9 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const p = new T.Piano($('#lkb'), klo, khi, {});
     p.setHints(kb.marks.map(([m, fi]) => [m, fi || '']), 'hint');
     const show = ms => { ms.forEach(m => p.flash(m, 'heard')); $('#lheard').textContent = ms.map(m => T.name(m)).join(' + '); };
-    if (c.staff) { tapStaff($('#lstaff'), c.staff, 1.25, show); $('#lplay').onclick = () => playAbc(c.staff); }
+    if (c.staff) { tapStaff($('#lstaff'), c.staff, 1.25, show); const lp = $('#lplay'); let ply = false;   // Hear it <-> Stop
+      lp.onclick = () => { if (ply) T.stopSound(); else { T.stopSound(); playAbc(c.staff); } };
+      const lt = setInterval(() => { if (!lp.isConnected) return clearInterval(lt); ply = T.soundLeft() > 1 || (ply && T.soundLeft() > 0.05); lp.textContent = ply ? 'Stop' : 'Hear it'; }, 120); }
     if (pn.R) tapStaff($('#lnr'), pn.R.abc, 1, show);
     if (pn.L) tapStaff($('#lnl'), pn.L.abc, 1, show);
     const off = I.on(ev => { $('#lheard').textContent = 'Heard: ' + T.name(ev.midi); p.flash(ev.midi, 'heard'); });
@@ -2690,39 +3008,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   const KEYNAME = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Am: 'A minor', Ddor: 'D Dorian' };
   const isDotted = d => [1, 2, 3, 4, 5, 6].some(k => Math.abs(d * 2 ** k - 3) < 1e-6);
   function analyze(sc, piece) {
-    const notes = sc.notes, hands = [...new Set(notes.map(n => n.hand))];
-    const hasPickup = (sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0;
-    const barLabel = mm => hasPickup ? mm : mm + 1;
-    const white = m => { const pc = m % 12, oct = Math.floor(m / 12); return oct * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc]; };
-    const whiteMidi = w => Math.floor(w / 7) * 12 + [0, 2, 4, 5, 7, 9, 11][w % 7];
-    // positions
-    const pos = {};
-    for (const h of hands) {
-      const seq = notes.filter(n => n.hand === h); const list = []; let lastBase = null;
-      for (const n of seq) {
-        if (!n.fing) continue;
-        const base = h === 'R' ? white(n.midi) - (n.fing - 1) : white(n.midi) - (5 - n.fing);
-        if (base !== lastBase) { list.push({ mm: n.mm, base, m: whiteMidi(base) }); lastBase = base; }
-      }
-      pos[h] = list;
-    }
-    // hardness per bar
-    const meter = piece.M.split('/').map(Number), beats = meter[0] * 4 / meter[1];
-    const bars = {};
-    const B = mm => bars[mm] || (bars[mm] = { mm, score: 0, why: new Set() });
-    for (const h of hands) {
-      const seq = notes.filter(n => n.hand === h);
-      const per = {}; seq.forEach(n => per[n.mm] = (per[n.mm] || 0) + 1);
-      for (const [mm, c] of Object.entries(per)) if (c / beats > 1.5) { B(+mm).score += c / beats - 1; B(+mm).why.add(c / beats >= 3 ? 'fast notes' : 'busy rhythm'); }
-      for (let i = 1; i < seq.length; i++) { const d = Math.abs(seq[i].midi - seq[i - 1].midi); if (d >= 7 && seq[i].start !== seq[i - 1].start) { B(seq[i].mm).score += d >= 12 ? 2 : 1; B(seq[i].mm).why.add((h === 'R' ? 'RH' : 'LH') + ' jump of ' + (d >= 12 ? 'an octave or more' : 'a ' + ['', '', '', '', '', '', '', '5th', '6th', '6th', '7th', '7th'][d])); } }
-      for (const p of pos[h].slice(1)) { B(p.mm).score += 1.5; B(p.mm).why.add((h === 'R' ? 'RH' : 'LH') + ' moves to a new position'); }
-    }
-    if (hands.length > 1) {
-      const by = {}; notes.forEach(n => { const b = by[n.mm] || (by[n.mm] = { R: new Set(), L: new Set() }); b[n.hand].add(Math.round(n.start * 1e4)); });
-      for (const [mm, b] of Object.entries(by)) if (b.R.size && b.L.size) { const same = [...b.R].every(x => b.L.has(x)) && [...b.L].every(x => b.R.has(x)); if (!same && b.L.size > 1 && b.R.size > 1) { B(+mm).score += 1; B(+mm).why.add('hands play different rhythms'); } }
-    }
-    sc.steps.forEach(s => { const ch = s.notes.filter(n => n.hand === 'L').length; if (ch >= 2) { B(s.mm).score += 0.3; B(s.mm).why.add('LH chord'); } });
-    const hard = Object.values(bars).filter(b => b.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+    const g = T.guide(sc, piece), notes = sc.notes;
     // symbols
     const abc = sc.abc, body = abc.slice(abc.indexOf('[V:'));
     const firstBar = re => { const m = re.exec(body); if (!m) return null; const before = body.slice(0, m.index), line = before.lastIndexOf('[V:'); return (before.slice(line).match(/\|/g) || []).length; };
@@ -2737,13 +3023,48 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     if (notes.some(n => isDotted(n.dur))) sym.push(['dot', 'adds half the note\'s value', null]);
     if (notes.some(n => Math.abs(n.dur - 0.125) < 1e-6)) sym.push(['eighth notes', 'half a beat — count "1 &"', null]);
     if (notes.some(n => Math.abs(n.dur - 0.0625) < 1e-6)) sym.push(['sixteenth notes', 'quarter of a beat — "1 e & a"', null]);
-    // chunks: hardest first
-    const nb = sc.bars, size = nb >= 12 ? 4 : 2, chunks = [];
-    for (let a = 0; a < nb; a += size) { const b = Math.min(nb - 1, a + size - 1); chunks.push({ a, b, score: Object.values(bars).filter(x => x.mm >= a && x.mm <= b).reduce((s, x) => s + x.score, 0) }); }
-    const order = chunks.slice().sort((x, y) => y.score - x.score);
     const range = h => { const ms = notes.filter(n => n.hand === h).map(n => n.midi); return ms.length ? [Math.min(...ms), Math.max(...ms)] : null; };
-    return { hands, pos, hard, sym, chunks, order, barLabel, range, hasPickup };
+    return Object.assign({ sym, range, barLabel: g.bl, chunks: g.secs }, g);
   }
+
+  // ---------- sections: what is done, what comes next ----------
+  const HANDS = { R: 'Right hand', L: 'Left hand', B: 'Together' };
+  const secState = (f, sec) => { const s = T.fs(f.id); s.sec = s.sec || {}; return s.sec[sec.key] || {}; };
+  const secTempo = (f, sec) => Math.max(sec.start, secState(f, sec).t || 0);
+  // steps of a section: each hand alone, then together (all in wait mode), then in time with the metronome
+  const secSteps = sec => (sec.hands.length > 1 ? ['R', 'L', 'B'] : sec.hands).concat('T');
+  const secDone = (f, sec, k) => k === 'T' ? (secState(f, sec).top || 0) >= 1 : !!secState(f, sec)[k];
+  const ladder = (p, t) => { const full = T.bpm(p); return Math.min(1, Math.max(Math.round(full * (t + 0.1)), Math.round(full * t) + 1) / full); };
+  function nextStep(f, g) {
+    for (const sec of g.order) { const k = secSteps(sec).find(x => !secDone(f, sec, x)); if (k && !(k === 'T' && (secState(f, sec).top || 0) >= 0.6)) return { sec, k }; }
+    return null;     // every section is learned at 60 % or more: play the whole piece
+  }
+  const stepLoop = (f, sec, k) => ({ a: sec.a, b: sec.b, hand: k === 'T' || k === 'B' ? 'both' : k, mode: k === 'T' ? 'play' : 'wait', tempo: secTempo(f, sec), k });
+  const stepTxt = (f, sec, k) => sec.label + ' · ' + (k === 'T' ? 'in time at ' + T.bpmTxt(f.piece, secTempo(f, sec)) : HANDS[k].toLowerCase() + (k === 'B' ? '' : ' alone'));
+  // after a run: tick the section step off, count clean runs, raise the tempo
+  function secCredit(f, sc, r, acc, tooMany) {
+    const g = T.guide(sc, f.piece); let sec = g.secs.find(x => x.a === r.from && x.b === r.to); if (!sec || (r.full && g.secs.length === 1)) return null;
+    if (sec.same != null) sec = g.secs.find(x => x.a === sec.same && x.b - x.a === sec.b - sec.a) || sec;
+    const all = sec.hands.every(h => r.hands.includes(h)), k = r.mode === 'play' ? (all ? 'T' : null) : all && sec.hands.length > 1 ? 'B' : r.hands.find(h => sec.hands.includes(h));
+    if (!k) return null;
+    const s = T.fs(f.id), st = s.sec = s.sec || {}, q = st[sec.key] = st[sec.key] || {}, p = f.piece; let msg;
+    if (k !== 'T') {
+      if (acc >= 95 && !tooMany) { q[k] = true; msg = `${sec.label}, ${HANDS[k].toLowerCase()}: learned.`; } else msg = `${sec.label}, ${HANDS[k].toLowerCase()}: play it once more. 95% without skipping ticks it off.`;
+    } else {
+      const t = secTempo(f, sec);
+      if (acc < 90) { q.c = 0; msg = `Aim for 90 or more at ${T.bpmTxt(p, t)}. Then the next clean runs count.`; }
+      else if (r.tempo < t - 0.02) msg = `Clean. Your next tempo here is ${T.bpmTxt(p, t)}.`;
+      else {
+        q.c = (q.c || 0) + 1;
+        if (q.c >= 3) { q.top = Math.max(q.top || 0, t); q.c = 0; if (t >= 1) msg = `3 clean runs at full tempo. ${sec.label} is finished.`; else { q.t = ladder(p, t); msg = `3 clean runs. New tempo: ${T.bpmTxt(p, q.t)}.`; } }
+        else msg = `Clean run ${q.c} of 3 at ${T.bpmTxt(p, t)}. After 3 the tempo goes up.`;
+      }
+    }
+    const steps = secSteps(sec), nk = steps.find(x => !secDone(f, sec, x)), nx = nk && !(nk === 'T' && (q.top || 0) >= 0.6) ? { sec, k: nk } : nextStep(f, g);
+    return { msg, nx };
+  }
+  // finger number over note name, low to high
+  const fchips = (keys, h) => `<span class="fps ${h}">${keys.map(k => `<span class="fp"><i>${k.f}</i>${esc(k.nm)}</span>`).join('')}</span>`;
 
   function breakdownTab(f, el, go) {
     reset();
@@ -2753,60 +3074,91 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const A = analyze(sc, p), bl = A.barLabel;
     const keyName = KEYNAME[p.K] || p.K;
     const handName = h => h === 'R' ? 'Right hand' : 'Left hand';
-    const posTxt = (h, x) => (h === 'R' ? 'thumb on ' : 'pinky on ') + T.name(x.m);
     const mine = Object.entries(s.bars || {}).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const days = [];
-    const ord = A.order;
-    ord.forEach((c, i) => { const d = Math.floor(i / 2); (days[d] = days[d] || []).push(c); });
-    days.push('final');
+    A.order.forEach((c, i) => { const d = Math.floor(i / 2); (days[d] = days[d] || []).push(c); });
+    const bt = T.beatOf(p), tt = x => T.bpmTxt(p, x), low = x => x.replace(/^Bar/, 'bar').replace(/^Upbeat/, 'upbeat');
+    const rowHtml = (h, r, ri) => r.items.map((x, ii) => `<li><button class="posrow" data-h="${h}" data-r="${ri}" data-i="${ii}"><span class="pbarno">${ii === 0 ? esc(r.mms.length > 1 ? 'Bars ' + r.mms.map(bl).join(', ') : A.bars(r.mms[0], r.mms[0])) : ''}${x.fresh && x.q.beat ? `<small>${esc(x.q.beat)}</small>` : ''}</span>${fchips(x.keys, h)}<span class="ptxt">${x.fresh ? esc(x.q.move.txt) : ii === 0 && ri === 0 ? 'start here' + (x.name ? ' (' + esc(x.name) + ')' : '') : ''}</span></button></li>`).join('');
+    const secHtml = sec => {
+      const st = secState(f, sec), t = secTempo(f, sec), steps = secSteps(sec);
+      if (sec.same != null) return `<div class="sec same"><b>${esc(sec.label)}</b><span>Same notes as ${esc(sec.sameTxt)}. Nothing new to learn.</span></div>`;
+      return `<details class="sec" data-i="${sec.i}"><summary><span class="stitle"><b>${esc(sec.label)}</b><span class="lvl ${sec.level}">${sec.level}</span></span>
+          <span class="stempo">Start ${tt(sec.start)} <i>→</i> goal ${tt(1)}</span>
+          <span class="sticks">${steps.map(k => `<i class="${secDone(f, sec, k) ? 'on' : ''}">${k === 'T' ? (st.top ? T.beatOf(p).sym + T.bpm(p, st.top) : 'tempo') : { R: 'R', L: 'L', B: 'R+L' }[k]}</i>`).join('')}</span></summary>
+        <div class="secbody">
+          ${sec.why.length ? `<p class="why2">Watch out: ${esc(sec.why.join('; '))}.</p>` : ''}
+          <div class="row wrap secgo">${steps.map((k, i) => `<button class="btn sm ${secDone(f, sec, k) ? 'done' : ''}" data-k="${k}" data-i="${sec.i}">${i + 1}. ${k === 'T' ? 'In time, ' + tt(t) : HANDS[k]}${secDone(f, sec, k) ? ' ✓' : ''}</button>`).join('')}<button class="btn sm ghost" data-hear="${sec.i}">Listen</button></div>
+          <div class="kbwrap sm"><div class="seckb"></div></div>
+          <div class="poscols">${sec.hands.map(h => `<div><h3>${HANDS[h]}</h3><ol class="poslist">${sec.pos[h].map((r, ri) => rowHtml(h, r, ri)).join('')}</ol></div>`).join('')}</div>
+        </div></details>`;
+    };
+    const nx = nextStep(f, A), tips = f.tips || [];
     el.querySelector('#bd').innerHTML = `
     <div class="bdgrid">
       <section class="card"><h2>At a glance</h2>
-        <dl class="glance"><dt>Key</dt><dd>${esc(keyName)}</dd><dt>Time</dt><dd>${esc(p.M)}</dd><dt>Tempo</dt><dd>♩ = ${p.tempo} (start at 50%)</dd><dt>Length</dt><dd>${sc.bars} bars${A.hasPickup ? ' + upbeat' : ''}</dd><dt>Hands</dt><dd>${A.hands.length > 1 ? 'Both' : handName(A.hands[0])}</dd><dt>Source</dt><dd>${esc(p.src || '')}</dd><dt>Mode</dt><dd>${/^Your own copy/.test(p.src || '') ? 'Imported from your own file — private to this device' : 'Full notes (public domain or original)'}</dd></dl>
+        <dl class="glance"><dt>Key</dt><dd>${esc(keyName)}</dd><dt>Time</dt><dd>${esc(p.M)}</dd><dt>Length</dt><dd>${sc.bars - (A.hasPickup ? 1 : 0)} bars${A.hasPickup ? ' + upbeat' : ''}</dd><dt>Hands</dt><dd>${A.hands.length > 1 ? 'Both' : handName(A.hands[0])}</dd>
+        ${A.hands.map(h => { const q = A.pos[h][0], n = A.pos[h].length - 1; return `<dt>${h === 'R' ? 'RH' : 'LH'} starts</dt><dd>${fchips(q.keys, h)}<small class="muted">${n ? n + (n === 1 ? ' hand change' : ' hand changes') + ' in the piece' : 'the hand never moves'}</small></dd>`; }).join('')}
+        <dt>Source</dt><dd>${esc(p.src || '')}</dd></dl>
       </section>
-      <section class="card"><h2>Hands</h2>
-        ${A.hands.map(h => { const r = A.range(h), ps = A.pos[h]; return `<div class="hand"><h3>${handName(h)} <small>${T.name(r[0])}–${T.name(r[1])}</small></h3><div class="kbwrap sm"><div class="hkb" data-h="${h}"></div></div>
-        <p>Start: ${ps[0] ? posTxt(h, ps[0]) : '—'}.</p>${ps.length > 1 ? (() => { const li = x => `<li>Bar ${bl(x.mm)}: move so the ${posTxt(h, x)}</li>`, mv = ps.slice(1); return `<ul class="moves">${mv.slice(0, 6).map(li).join('')}</ul>` + (mv.length > 6 ? `<details class="moremv"><summary>${mv.length - 6} more moves</summary><ul class="moves">${mv.slice(6).map(li).join('')}</ul></details>` : ''); })() : '<p class="muted">One position the whole piece — no shifts.</p>'}</div>`; }).join('')}
+      <section class="card"><h2>Tempo you need</h2>
+        <ul class="tempos"><li><b><i>${bt.sym}</i>${T.bpm(p, A.start)}</b><span>First practice in time. Slow enough for zero mistakes.</span></li><li><b><i>${bt.sym}</i>${Math.ceil(T.bpm(p) * 0.6)}</b><span>Whole piece for ★★</span></li><li class="goalt"><b><i>${bt.sym}</i>${T.bpm(p)}</b><span>Goal: full speed, needed for ★★★</span></li></ul>
+        <p class="muted small">Set your metronome to these numbers. One click = one ${bt.name} (${bt.sym}). ★ has no tempo: wait mode waits for you.</p>
+        <p class="muted small">Go up about 10% only after 3 clean runs in a row. The app counts them for you.</p>
+      </section>
+      <section class="card wide secs"><div class="sechead"><div><h2>What to practise <small>section by section</small></h2>
+        <p class="muted">Open a section to see its tempo, where each hand goes and which finger plays which key. Tap a row to see it on the keyboard.</p></div>
+        ${nx ? `<button class="btn primary" id="bnext"><span>Next: ${esc(stepTxt(f, nx.sec, nx.k))}</span></button>` : '<button class="btn primary" id="bwhole">Play the whole piece →</button>'}</div>
+        ${A.secs.map(secHtml).join('')}
       </section>
       <section class="card"><h2>Hard spots <small>start here</small></h2>
-        ${A.hard.length ? `<ol class="hard">${A.hard.map(b => `<li><b>Bar ${bl(b.mm)}</b> — ${esc([...b.why].join(', '))} <a href="#" class="loop" data-a="${Math.max(0, b.mm - 0)}" data-b="${Math.min(sc.bars - 1, b.mm + 1)}">loop bars ${bl(b.mm)}–${bl(Math.min(sc.bars - 1, b.mm + 1))}</a></li>`).join('')}</ol>` : '<p>No real hard spots — keep it slow and even.</p>'}
-        ${mine.length ? `<h3>Your mistakes so far</h3><ul class="hard">${mine.map(([mm, v]) => `<li><b>Bar ${bl(+mm)}</b> — ${Math.round(v)} recent misses <a href="#" class="loop" data-a="${+mm}" data-b="${Math.min(sc.bars - 1, +mm + 1)}">loop it</a></li>`).join('')}</ul>` : ''}
-        ${(f.tips || []).length ? `<h3>Tips</h3><ul class="bul">${f.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+        ${A.hard.length ? `<ol class="hard">${A.hard.map(b => `<li><b>${esc(A.bars(b.mm, b.mm))}</b>: ${esc(b.why.join('; '))} <a href="#" class="loop" data-a="${b.mm}" data-b="${Math.min(sc.bars - 1, b.mm + 1)}">practise it</a></li>`).join('')}</ol>` : '<p>No real hard spots. Keep it slow and even.</p>'}
+        ${mine.length ? `<h3>Your mistakes so far</h3><ul class="hard">${mine.map(([mm, v]) => `<li><b>${esc(A.bars(+mm, +mm))}</b>: ${Math.round(v)} recent misses <a href="#" class="loop" data-a="${+mm}" data-b="${Math.min(sc.bars - 1, +mm + 1)}">practise it</a></li>`).join('')}</ul>` : ''}
+        ${tips.length ? `<h3>Tips</h3><ul class="bul">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       </section>
       <section class="card"><h2>Symbols in this piece</h2>
-        <ul class="syms">${A.sym.map(([n, w, b]) => `<li><b>${esc(n)}</b> — ${esc(w)}${b != null ? ` <span class="muted">(first in bar ${b + 1})</span>` : ''}</li>`).join('')}<li><b>${esc(p.M)}</b> — ${p.M === '6/8' ? 'six eighths, two big beats' : p.M === '3/8' ? 'three eighths, one gentle beat' : p.M.split('/')[0] + ' beats per bar'}</li></ul>
+        <ul class="syms">${A.sym.map(([n, w, b]) => `<li><b>${esc(n)}</b> — ${esc(w)}${b != null ? ` <span class="muted">(first in ${esc(low(A.bars(b, b)))})</span>` : ''}</li>`).join('')}<li><b>${esc(p.M)}</b> — ${p.M === '6/8' ? 'six eighths, two big beats' : p.M === '3/8' ? 'three eighths, one gentle beat' : p.M === '2/2' ? 'two half-note beats per bar' : p.M.split('/')[0] + ' beats per bar'}</li></ul>
       </section>
       <section class="card wide"><h2>Practice plan <small>10–15 min a day</small></h2>
-        <p class="muted">Chunks are ${A.chunks[0] && A.chunks[0].b - A.chunks[0].a + 1} bars, hardest first. Each chunk: right hand alone, left hand alone, then together — in wait mode, as slowly as needed for zero mistakes. Overlap into the next chunk's first note so the joins get practised.</p>
-        <div class="chunks">${A.chunks.map((c, i) => `<button class="chunk" data-a="${c.a}" data-b="${c.b}" style="--h:${Math.min(1, c.score / 4)}"><b>Bars ${bl(c.a)}–${bl(c.b)}</b><small>${c.score > 2 ? 'hard' : c.score > 0.5 ? 'medium' : 'easy'}</small></button>`).join('')}</div>
-        <ol class="days">${days.map((d, i) => d === 'final' ? `<li><b>Day ${i + 1}</b> Whole piece in wait mode, both hands (aim ≥ 85% for ★). Then one play-along at 70% without stopping, even through mistakes.</li>` : `<li><b>Day ${i + 1}</b> ${i ? '1 min: replay yesterday\'s chunk. ' : ''}${d.map(c => `Bars ${bl(c.a)}–${bl(c.b)}`).join(', then ')}: RH → LH → together. Raise tempo 10% only after 3 clean runs in a row.</li>`).join('')}</ol>
-        <h3>Why this works</h3>
-        <ul class="bul small"><li>Accuracy while practising predicts next-day playing better than time spent or number of repetitions (Duke, Simmons &amp; Cash, 2009) — so slow and correct beats fast and messy.</li><li>Hardest part first, while attention is fresh; hands separately first (Chang, <i>Fundamentals of Piano Practice</i>).</li><li>On a mistake: stop, replay just the two notes around it, then the bar.</li></ul>
-        <button class="btn primary" id="bgo">Start practising →</button>
+        <ol class="days">${days.map((d, i) => `<li><b>Day ${i + 1}</b> ${i ? '1 min: replay yesterday\'s sections. ' : ''}${d.map(c => `${esc(c.label)} (${tt(c.start)})`).join(', then ')}: right hand, left hand, together, then in time.</li>`).join('')}<li><b>Day ${days.length + 1}</b> Whole piece in wait mode, both hands (85% for ★). Then one play-along at ${tt(0.7)} without stopping, even through mistakes.</li></ol>
+        <details class="moremv"><summary>Why this works</summary>
+        <ul class="bul small"><li>Accuracy while practising predicts next-day playing better than time spent or number of repetitions (Duke, Simmons &amp; Cash, 2009), so slow and correct beats fast and messy.</li><li>Hardest part first, while attention is fresh; hands separately first (Chang, <i>Fundamentals of Piano Practice</i>).</li><li>On a mistake: stop, replay just the two notes around it, then the bar.</li><li>Printed finger numbers are kept. Where the score has none, the app works them out from how far each finger pair stretches. If your hand prefers another finger, use it, but always the same one.</li></ul></details>
       </section>
     </div>`;
-    A.hands.forEach(h => {
-      const r = A.range(h), kbel = el.querySelector(`.hkb[data-h="${h}"]`); const pn = new T.Piano(kbel, r[0] - 2, r[1] + 2, {});
-      const first = A.pos[h][0]; const map = [];
-      if (first) for (let k = 0; k < 5; k++) { const w = first.m; const wm = (() => { let m = w, c = 0; while (c < k) { m++; if (!T.isBlack(m)) c++; } return m; })(); map.push([wm, h === 'R' ? k + 1 : 5 - k]); }
-      pn.setHints(map, 'hint');
+    const loopGo = o => { T.pendingLoop = o; go('practice'); };
+    $$('.loop', el).forEach(x => x.onclick = e => { e.preventDefault(); loopGo({ a: +x.dataset.a, b: +x.dataset.b }); });
+    $$('.secgo [data-k]', el).forEach(x => x.onclick = () => loopGo(stepLoop(f, A.secs[+x.dataset.i], x.dataset.k)));
+    $$('[data-hear]', el).forEach(x => x.onclick = () => { const q = A.secs[+x.dataset.hear]; loopGo({ a: q.a, b: q.b, hand: 'both', mode: 'listen', tempo: secTempo(f, q) }); });
+    if ($('#bnext')) $('#bnext').onclick = () => loopGo(stepLoop(f, nx.sec, nx.k));
+    if ($('#bwhole')) $('#bwhole').onclick = () => loopGo({ a: 0, b: sc.bars - 1, hand: 'both' });
+    // a section draws its keyboard when it is opened
+    $$('details.sec', el).forEach(d => {
+      const sec = A.secs[+d.dataset.i]; let kb = null;
+      const show = (h, r, i, btn) => { const x = sec.pos[h][r].items[i]; kb.setDown(x.keys.map(k => ({ m: k.m, hand: h, lab: k.f }))); $$('.posrow', d).forEach(b => b.classList.toggle('on', b === btn)); };
+      d.addEventListener('toggle', () => {
+        if (!d.open || kb) return;
+        const ms = sc.notes.filter(n => n.mm >= sec.a && n.mm <= sec.b).map(n => n.midi); let lo = Math.min(...ms) - 2, hi = Math.max(...ms) + 2; while (hi - lo < 23) { lo--; hi++; }
+        kb = new T.Piano(d.querySelector('.seckb'), lo, hi, {});
+        kb.setDown(sec.hands.flatMap(h => sec.pos[h][0].items[0].keys.map(k => ({ m: k.m, hand: h, lab: k.f }))));
+        $$('.posrow', d).forEach(b => b.onclick = () => show(b.dataset.h, +b.dataset.r, +b.dataset.i, b));
+      });
     });
-    const loopGo = (a, b) => { T.pendingLoop = { a: +a, b: +b }; go('practice'); };
-    $$('.loop, .chunk', el).forEach(x => x.onclick = e => { e.preventDefault(); loopGo(x.dataset.a, x.dataset.b); });
-    $('#bgo').onclick = () => go('practice');
+    const first = nx && el.querySelector(`details.sec[data-i="${nx.sec.i}"]`) || el.querySelector('details.sec'); if (first) first.open = true;
   }
 
   // ---------- practice ----------
-  function practiceTab(f, el) {
+  function practiceTab(f, el, go) {
     reset();
     const p = f.piece, s = T.fs(f.id);
     const st = Object.assign({ mode: 'wait', hand: 'both', tempo: 0.6, met: true, guide: false, manual: false, playEach: false }, T.practicePrefs || {});
+    const want = T.pendingLoop; T.pendingLoop = null;
+    if (want) { if (want.mode) st.mode = want.mode; if (want.hand) st.hand = want.hand; if (want.tempo) st.tempo = want.tempo; }
     el.innerHTML = `<div class="practice">
       <div class="pbar card">
         <div class="seg" id="pmode">${[['listen', 'Listen'], ['wait', 'Wait mode'], ['play', 'Play-along']].map(([k, l]) => `<button data-v="${k}" class="${st.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="seg" id="phand"></div>
+        <label class="fld">Section <select id="psec"></select></label>
         <label class="fld">Bars <select id="pfrom"></select>–<select id="pto"></select></label>
-        <label class="fld tempo">Tempo <input type="range" id="ptempo" min="0.3" max="1.2" step="0.05" value="${st.tempo}"><output id="ptv"></output></label>
+        <label class="fld tempo">Tempo <input type="range" id="ptempo" min="0.3" max="1.2" step="0.01" value="${st.tempo}"><output id="ptv"></output></label>
         <label class="fld chk"><input type="checkbox" id="pmet" ${st.met ? 'checked' : ''}> Metronome</label>
         <label class="fld chk pw" title="The cursor stays on a note until you press → (or Enter, or Next)."><input type="checkbox" id="pmanual" ${st.manual ? 'checked' : ''}> Also wait for → after each note</label>
         <label class="fld chk pw" title="When the cursor reaches a note, the app plays it once so you hear it before you play it."><input type="checkbox" id="pplay" ${st.playEach ? 'checked' : ''}> Play each note for me</label>
@@ -2817,29 +3169,44 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       <p class="pdesc" id="pdesc"></p>
       <div class="pstatus"><span id="pmsg"></span><button class="btn sm" id="pskip" hidden title="Right arrow or Enter">Next →</button><span id="pheard" class="pheard"></span><span id="pin"></span></div>
       <div class="scorebox paper"><div id="pscore"></div></div>
-      <div class="kbwrap lg"><div id="pkb"></div></div>
-      <p class="muted small center" id="pkeys">Computer keys: A W S E D F T G Y H U J K = C4…C5 · Z / X change octave · or tap the keys.</p>
+      <div class="kbwrap lg"><div class="handnow" id="phands"></div><div id="pkb"></div></div>
+      <p class="muted small center" id="pkeys">Space = start / stop · Esc = stop all sound · Computer keys: A W S E D F T G Y H U J K = C4…C5 · Z / X change octave · or tap the keys.</p>
     </div>`;
     const sc = new T.Score($('#pscore'), p).render();
     const hands = [...new Set(sc.notes.map(n => n.hand))];
     $('#phand').innerHTML = (hands.length > 1 ? [['both', 'Both hands'], ['R', 'Right'], ['L', 'Left']] : [[hands[0], hands[0] === 'R' ? 'Right hand' : 'Left hand']]).map(([k, l]) => `<button data-v="${k}" class="${(st.hand === k || hands.length === 1) ? 'on' : ''}">${l}</button>`).join('');
     if (hands.length === 1) st.hand = hands[0];
-    const bl = mm => ((sc.vo.getPickupLength && sc.vo.getPickupLength()) > 0 ? mm : mm + 1);
-    const opts = Array.from({ length: sc.bars }, (_, i) => `<option value="${i}">${bl(i)}</option>`).join('');
+    const g = T.guide(sc, p), bl = g.bl;
+    const opts = Array.from({ length: sc.bars }, (_, i) => `<option value="${i}">${g.hasPickup && i === 0 ? 'upbeat' : bl(i)}</option>`).join('');
+    $('#psec').innerHTML = '<option value="all">Whole piece</option>' + g.secs.map(x => `<option value="${x.i}">${esc(x.label)} · ${x.same != null ? 'repeat' : x.level}</option>`).join('') + '<option value="own" hidden>Your own bars</option>';
     $('#pfrom').innerHTML = opts; $('#pto').innerHTML = opts;
     let from = 0, to = sc.bars - 1;
-    if (T.pendingLoop) { from = T.pendingLoop.a; to = T.pendingLoop.b; T.pendingLoop = null; }
-    $('#pfrom').value = from; $('#pto').value = to;
+    if (want) { from = want.a; to = want.b; }
+    const secNow = () => g.secs.find(x => x.a === from && x.b === to);
+    const showRange = () => { $('#pfrom').value = from; $('#pto').value = to; const x = secNow(); $('#psec').value = from === 0 && to === sc.bars - 1 ? 'all' : x ? x.i : 'own'; };
+    showRange();
+    $('#psec').onchange = e => { const v = e.target.value, x = g.secs[+v]; if (v === 'own') return; from = x ? x.a : 0; to = x ? x.b : sc.bars - 1; setTempo(x ? secTempo(f, x) : Math.max(0.6, g.start)); showRange(); stop(); desc(); preview(); };
     const lo = Math.min(...sc.notes.map(n => n.midi)), hi = Math.max(...sc.notes.map(n => n.midi));
     const span = Math.max(24, hi - lo + 6), mid = (lo + hi) / 2;
     const piano = new T.Piano($('#pkb'), Math.round(mid - span / 2), Math.round(mid + span / 2), {});
-    const tv = () => { $('#ptv').textContent = Math.round(st.tempo * 100) + '% · ♩=' + Math.round(p.tempo * st.tempo); };
+    const tv = () => { $('#ptv').textContent = st.mode === 'wait' ? 'your own speed' : T.bpmTxt(p, st.tempo) + ' (' + Math.round(st.tempo * 100) + '%)'; };
+    const setTempo = t => { st.tempo = t; $('#ptempo').value = t; tv(); T.practicePrefs = st; };
     tv();
+    // where the hands are right now, which finger is on which key, and the next hand move
+    const handsNow = step => {
+      const hs = st.hand === 'both' ? g.hands : [st.hand], box = $('#phands'); if (!box) return;
+      box.innerHTML = hs.map(h => {
+        const L = g.pos[h].filter(q => q.notes.some(n => n.mm >= from && n.mm <= to)); if (!L.length) return '';
+        let i = 0; L.forEach((q, j) => { if (step && q.start <= step.start + 1e-4) i = j; });
+        const q = L[i], nx = L[i + 1], on = step ? step.act.filter(n => n.hand === h).map(n => n.midi) : [], keys = g.keysOf(q.notes.filter(n => n.mm >= from && n.mm <= to));
+        return `<div class="hn ${h}"><b>${h === 'R' ? 'Right' : 'Left'}</b><span class="fps ${h}">${keys.map(k => `<span class="fp ${on.includes(k.m) ? 'cur' : ''}"><i>${k.f}</i>${esc(k.nm)}</span>`).join('')}</span><span class="nxt">${nx ? `Next, ${esc(g.bars(nx.mm, nx.mm).replace('Bar', 'bar').replace('Upbeat', 'upbeat'))}${nx.beat ? ' ' + esc(nx.beat) : ''}: ${esc(nx.move.txt)}` : 'No more hand changes'}</span></div>`;
+      }).join('');
+    };
     const inputMsg = () => { const s = I.status(); $('#pin').innerHTML = s === 'mic' ? '<b class="dot live"></b> Microphone on · <button class="btn ghost sm" id="pmic">Turn off</button>' : s === 'midi' ? '<b class="dot live"></b> MIDI: ' + esc(I.midiNames[0] || 'connected') : '<b class="dot"></b> Microphone off · <button class="btn ghost sm" id="pmic">Turn on</button>'; const b = $('#pmic'); if (b) b.onclick = () => { if (I.mic) I.stopMic(); else I.startMic(); }; };
     inputMsg(); const offIn = T.on('input', inputMsg);
     const seg = (id, key, cb) => $$('#' + id + ' button').forEach(b => b.onclick = () => { st[key] = b.dataset.v; $$('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b)); T.practicePrefs = st; cb && cb(); });
-    seg('pmode', 'mode', () => { stop(); sc.clearMarks(); $('#ptempo').disabled = st.mode === 'wait'; $('#pmsg').textContent = ''; guideVis(); desc(); preview(); });
-    seg('phand', 'hand');
+    seg('pmode', 'mode', () => { stop(); sc.clearMarks(); $('#ptempo').disabled = st.mode === 'wait'; tv(); $('#pmsg').textContent = ''; guideVis(); desc(); preview(); });
+    seg('phand', 'hand', () => { stop(); preview(); });
     $('#ptempo').disabled = st.mode === 'wait';
     $('#ptempo').oninput = e => { st.tempo = +e.target.value; tv(); T.practicePrefs = st; };
     $('#pmet').onchange = e => { st.met = e.target.checked; T.practicePrefs = st; };
@@ -2852,15 +3219,16 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       d.innerHTML = { listen: '<b>Listen:</b> the app plays the piece. The keys light up as they sound: blue = right hand, green = left hand.',
         wait: '<b>Wait mode:</b> the lit key is your next note. The app waits until you play it, then moves on.',
         play: '<b>Play-along:</b> the piece keeps moving and you match it. A pale key comes next; press it when it turns solid. You get a score.' }[st.mode]
+        + (secNow() && st.mode !== 'wait' ? ` Tempo for ${esc(secNow().label.replace('Bar', 'bar').replace('Upbeat', 'upbeat'))}: <b>${T.bpmTxt(p, secTempo(f, secNow()))}</b>, goal ${T.bpmTxt(p)}.` : '')
         + (off && st.mode !== 'listen' ? ' <span class="need">On a real piano, turn the microphone on so the app can hear you.</span>' : '');
     }
     guideVis(); desc(); const offDesc = T.on('input', desc);
-    $('#pfrom').onchange = e => { from = +e.target.value; if (to < from) { to = from; $('#pto').value = to; } preview(); };
-    $('#pto').onchange = e => { to = +e.target.value; if (to < from) { from = to; $('#pfrom').value = from; } preview(); };
-    const preview = () => { sc.clearMarks(); const first = sc.stepsFor(st.hand === 'both' ? hands : [st.hand], from, to)[0]; if (first) { sc.box(first.mm); sc.mark(first.act, 'n-next'); piano.setHints(first.act.map(n => [n.midi, S.settings.labels ? n.fing || '' : ''])); } };
-    preview();
-    sc.onClick = el => { const ch = el && el.startChar; const n = sc.notes.find(x => x.ch === ch); if (n && !sess) { T.playNote(n.midi, 0, 0.5); from = n.mm; $('#pfrom').value = from; if (to < from) { to = sc.bars - 1; $('#pto').value = to; } preview(); } };
+    $('#pfrom').onchange = e => { from = +e.target.value; if (to < from) to = from; showRange(); desc(); preview(); };
+    $('#pto').onchange = e => { to = +e.target.value; if (to < from) from = to; showRange(); desc(); preview(); };
+    const preview = () => { if (sess) return; sc.clearMarks(); const first = sc.stepsFor(st.hand === 'both' ? hands : [st.hand], from, to)[0]; if (first) { sc.box(first.mm); sc.mark(first.act, 'n-next'); piano.setHints(first.act.map(n => [n.midi, S.settings.labels ? n.fing || '' : ''])); } handsNow(first); };
     let sess = null, t0 = 0;
+    preview();
+    sc.onClick = el => { const ch = el && el.startChar; const n = sc.notes.find(x => x.ch === ch); if (n && !sess) { T.playNote(n.midi, 0, 0.5); from = n.mm; if (to < from) to = sc.bars - 1; showRange(); preview(); } };
     let heardT = 0;
     const offHeard = I.on(ev => {
       if (!sess) piano.flash(ev.midi, 'heard');
@@ -2899,6 +3267,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       sb.style.maxHeight = Math.max(150, innerHeight - top - ps.offsetHeight - kb.offsetHeight - 14) + 'px';
       window.scrollTo({ top: ps.getBoundingClientRect().top + scrollY - top, behavior: 'smooth' });
     };
+    if (want) setTimeout(() => { if ($('#pscore') && !sess) { fit(); preview(); } }, 60);   // came here for certain bars: show them
     const startStop = () => {
       if (sess) return stop();
       T.audio(); sc.clearMarks();
@@ -2907,20 +3276,21 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       $('#pgo').textContent = 'Stop'; $('#pgo').classList.add('stop');
       sess = new T.Session(sc, { mode: st.mode, hands: hs, from, to, tempoPct: st.tempo, metronome: st.met, guide: st.guide, manual: st.mode === 'wait' && st.manual, playEach: st.mode === 'wait' && st.playEach, piano,
         onStepDone: () => { $('#pmsg').textContent = '✓ Right. Press → (or Enter) for the next note.'; },
-        onStep: (i, n) => { $('#pmsg').textContent = (st.mode === 'wait' ? 'Waiting for you · ' : st.mode === 'listen' ? 'Playing · ' : 'Play along · ') + 'step ' + (i + 1) + ' of ' + n + (st.mode === 'play' && sess ? ` · ✓ ${sess.res.perfect + sess.res.good} hit · ${sess.res.missed} missed` : ''); },
+        onStep: (i, n) => { if (T._sess && T._sess.steps) handsNow(T._sess.steps[i]); $('#pmsg').textContent = (st.mode === 'wait' ? 'Waiting for you · ' : st.mode === 'listen' ? 'Playing · ' : 'Play along · ') + 'step ' + (i + 1) + ' of ' + n + (st.mode === 'play' && sess ? ` · ✓ ${sess.res.perfect + sess.res.good} hit · ${sess.res.missed} missed` : ''); },
         onCount: n => { $('#pmsg').textContent = (st.mode === 'play' ? 'Get ready… ' : '') + n; },
         onEnd: (res, ss) => {
           const mins = (performance.now() - t0) / 60000; T.day().min += mins; T.save();
           $('#pgo').textContent = 'Start'; $('#pgo').classList.remove('stop'); sess = null;
-          if (st.mode === 'listen') { $('#pmsg').textContent = 'Now you try: switch to Wait mode.'; return; }
+          if (st.mode === 'listen') { $('#pmsg').textContent = res.done ? 'Now you try: switch to Wait mode.' : 'Stopped.'; preview(); return; }
           const full = from === 0 && to === sc.bars - 1, all = hs.length === hands.length;
           const finished = st.mode === 'wait' ? res.correct >= res.total : res.done;
-          if (!finished) { $('#pmsg').textContent = 'Stopped.'; return; }
+          if (!finished) { $('#pmsg').textContent = 'Stopped.'; preview(); return; }
           if (st.mode === 'play' && I.status() === 'keys' && !res.correct && !res.wrong) { $('#pmsg').textContent = 'Done, but I heard no notes from you. Turn the microphone on (or tap the keys) and try again to get a score.'; return; }
           if (ss && ss.unscored) { $('#pmsg').textContent = 'Played along with sound. Not scored: the app can’t hear you over its own notes. Untick “Play my notes too” to be scored.'; return; }
-          results(f, sc, { mode: st.mode, res, full, all, tempo: st.tempo, from, to, hands: hs });
+          results(f, sc, { mode: st.mode, res, full, all, tempo: st.tempo, from, to, hands: hs, again: () => { preview(); startStop(); }, go: o => { T.pendingLoop = o; go('practice'); } });
         } });
       T._sess = sess; sess.start();
+      if (sess && !sess.alive) { sess = null; $('#pgo').textContent = 'Start'; $('#pgo').classList.remove('stop'); }
       fit();
     };
     $('#pgo').onclick = startStop;
@@ -2951,8 +3321,10 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     for (const k of Object.keys(s.bars)) s.bars[k] *= 0.6;
     for (const [mm, c] of Object.entries(res.bars)) s.bars[mm] = (s.bars[mm] || 0) + c;
     const nowCleared = cleared(f);
+    if (nowCleared) s.skipped = false;
     if (!wasCleared && nowCleared) { xp += f.boss ? 80 : 40; s.review = { due: T.today(2), ivl: 2 }; }
     else if (s.review && s.review.due <= T.today() && r.full && acc >= 85) { s.review.ivl = Math.min(60, s.review.ivl * 2); s.review.due = T.today(s.review.ivl); xp += 10; T.toast('Review done — next in ' + s.review.ivl + ' days'); }
+    const cr = secCredit(f, sc, r, acc, tooMany);
     T.day().runs++; T.save(); T.addXP(xp, r.mode === 'wait' ? 'wait-mode run' : 'play-along');
     T.logRun({ k: r.mode, id: f.id, n: f.n, lib: !!f.lib, acc, tempo: r.tempo, full: !!(r.full && r.all), stars: s.stars || 0, earn });
     const worst = Object.entries(res.bars).sort((a, b) => b[1] - a[1])[0];
@@ -2960,20 +3332,20 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const heat = Array.from({ length: sc.bars }, (_, i) => `<i title="Bar ${bl(i)}: ${res.bars[i] || 0}" style="--h:${Math.min(1, (res.bars[i] || 0) / 3)}" class="${i < r.from || i > r.to ? 'off' : ''}"></i>`).join('');
     const timing = res.deltas && res.deltas.length ? (() => { const m = res.deltas.reduce((a, b) => a + b, 0) / res.deltas.length; return Math.abs(m) < 0.03 ? 'Timing: right on the beat.' : m > 0 ? `Timing: you play about ${Math.round(m * 1000)} ms late on average.` : `Timing: you rush about ${Math.round(-m * 1000)} ms ahead.`; })() : '';
     const nextF = f.lib || f.custom ? null : T.FLOORS[f.n];
-    const have = s.stars || 0, why = tooMany ? `You skipped ${skipped} of ${res.total} notes, so this run doesn't count for a star. If the microphone keeps missing notes, try Settings → Microphone check.` : (!r.full || !r.all) ? 'Stars count only for the whole piece with all hands — great for loops, though.' : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
+    const have = s.stars || 0, why = tooMany ? `You skipped ${skipped} of ${res.total} notes, so this run doesn't count for a star. If the microphone keeps missing notes, try Settings → Microphone check.` : (!r.full || !r.all) ? (cr ? '' : 'Stars count only for the whole piece with all hands.') : (r.mode === 'wait' && have < 1 && earn < 1) ? 'Need 85% for ★.' : (r.mode === 'play' && have < 2 && earn < 2) ? 'Need ≥ 80 at ≥ 60% tempo for ★★.' : (r.mode === 'play' && have < 3 && earn < 3) ? '★★★ needs ≥ 90 at 100% tempo.' : '';
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="mbox card">
       <small class="eyebrow">${r.mode === 'wait' ? 'Wait mode' : 'Play-along at ' + Math.round(r.tempo * 100) + '%'}</small>
       <div class="big">${acc}<span>${r.mode === 'wait' ? '% accurate' : ' / 100'}</span></div>
       ${stars(s.stars || 0)}
       <p>${r.mode === 'wait' ? `${res.correct} right notes, ${res.wrong} wrong.` : `${res.perfect} on the beat, ${res.good} a little off, ${res.missed} missed, ${res.wrong} extra.`} ${esc(timing)}</p>
-      ${why ? `<p class="muted">${esc(why)}</p>` : ''}
+      ${cr ? `<p class="secmsg"><b>${esc(cr.msg)}</b></p>` : ''}${why ? `<p class="muted">${esc(why)}</p>` : ''}
       ${!wasCleared && nowCleared ? `<p class="win">${f.lib || f.custom ? 'Learned — ' + esc(f.title) + ' is now in your repertoire.' : 'Floor cleared' + (nextF ? ' — Floor ' + nextF.n + ' is open.' : ' — you reached the top. You are an intermediate pianist.')}</p>` : ''}
       <div class="heat" aria-label="Mistakes per bar">${heat}</div><small class="muted">Mistakes per bar</small>
       <div class="row">
         <button class="btn ghost" data-a="again">Again</button>
         ${worst ? `<button class="btn ghost" data-a="loop">Loop bar ${bl(+worst[0])}</button>` : ''}
-        ${nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : f.lib && nowCleared ? '<button class="btn primary" data-a="room">More pieces →</button>' : '<button class="btn primary" data-a="close">Close</button>'}
+        ${cr && cr.nx ? `<button class="btn primary" data-a="step">Next: ${esc(stepTxt(f, cr.nx.sec, cr.nx.k))}</button>` : cr ? '<button class="btn primary" data-a="whole">Play the whole piece →</button>' : nowCleared && nextF ? `<button class="btn primary" data-a="next">Floor ${nextF.n} →</button>` : f.lib && nowCleared ? '<button class="btn primary" data-a="room">More pieces →</button>' : '<button class="btn primary" data-a="close">Close</button>'}
       </div></div>`;
     document.body.appendChild(m);
     m.onclick = e => {
@@ -2981,8 +3353,10 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
       m.remove();
       if (a === 'next') location.hash = 'floor-' + nextF.n;
       else if (a === 'room') location.hash = 'pieces-w' + f.w;
-      else if (a === 'loop') { T.pendingLoop = { a: +worst[0], b: Math.min(sc.bars - 1, +worst[0] + 1) }; route(); location.hash = 'floor-' + f.n + '-practice'; }
-      else if (a === 'again') { /* stay */ }
+      else if (a === 'loop') r.go({ a: +worst[0], b: Math.min(sc.bars - 1, +worst[0] + 1) });
+      else if (a === 'step') r.go(stepLoop(f, cr.nx.sec, cr.nx.k));
+      else if (a === 'whole') r.go({ a: 0, b: sc.bars - 1, hand: 'both', mode: 'wait' });
+      else if (a === 'again') r.again();
     };
   }
 
@@ -2992,18 +3366,18 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   function piecesView(arg) {
     reset();
     const lib = libFloors(), wFocus = /^w\d$/.test(arg || '') ? +arg.slice(1) : 0;
-    const learned = lib.filter(cleared).length, open = lib.filter(unlocked).length;
+    const learned = lib.filter(cleared).length, open = lib.filter(unlocked).length;   // "open" = at or below J's level
     const NAMES = { C: 'C major', G: 'G major', D: 'D major', F: 'F major', Bm: 'B minor', Gm: 'G minor', Am: 'A minor', Em: 'E minor' };
     const sec = T.WINGS.map(wg => {
       const room = lib.filter(f => f.w === wg.n); if (!room.length) return '';
       const op = wingOpen(wg.n);
-      return `<section class="roomsec ${op ? '' : 'locked'}" id="room-w${wg.n}">
-        <header><div><small class="eyebrow">Wing ${wg.n} · ${esc(wg.level)}</small><h2>${esc(wg.name)}</h2></div><span class="muted">${op ? room.filter(cleared).length + ' / ' + room.length + ' learned' : LOCK + ' Opens when you reach Wing ' + wg.n}</span></header>
+      return `<section class="roomsec" id="room-w${wg.n}">
+        <header><div><small class="eyebrow">Wing ${wg.n} · ${esc(wg.level)}</small><h2>${esc(wg.name)}</h2></div><span class="muted">${room.filter(cleared).length} / ${room.length} learned${op ? '' : ' · above your level so far'}</span></header>
         <div class="piecegrid">${room.map(f => { const p = f.piece, st = S.floors[f.id] || {}; const bars = (p.voices[0].m.match(/\|/g) || []).length;
-          return `<a class="card piece ${op ? '' : 'locked'} ${cleared(f) ? 'done' : ''}" ${op ? `href="#floor-${f.n}"` : 'aria-disabled="true"'}>
+          return `<a class="card piece ${cleared(f) ? 'done' : ''}" href="#floor-${f.n}">
             <b>${esc(p.title)}</b><small>${esc(p.by)}</small>
-            <span class="pmeta"><i>${esc(NAMES[p.K] || p.K)}</i><i>${esc(p.M)}</i><i>${bars} bars</i>${p.src && p.src.startsWith('Mutopia') ? '<i title="' + esc(p.src) + '">Original score</i>' : ''}</span>
-            <span class="pst">${op ? stars(st.stars || 0) : LOCK}</span></a>`; }).join('')}</div></section>`;
+            <span class="pmeta"><i>${esc(NAMES[p.K] || p.K)}</i><i>${esc(p.M)}</i><i>${bars} bars</i><i>${T.bpmTxt(p)}</i>${p.src && p.src.startsWith('Mutopia') ? '<i title="' + esc(p.src) + '">Original score</i>' : ''}</span>
+            <span class="pst">${stars(st.stars || 0)}</span></a>`; }).join('')}</div></section>`;
     }).join('');
     app().innerHTML = `<div class="page pieces">
       <div class="phead"><h1>Pieces</h1><button class="btn primary" id="pimp">Import a sheet</button></div>
@@ -3011,7 +3385,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         <div class="piecegrid">${S.custom.map((c, i) => { const st = S.floors[c.id] || {}, p = c.piece; return `<div class="card piece own"><a href="#floor-${100 + i}"><b>${esc(c.title)}</b><small>${esc(p.by || '')}</small>
           <span class="pmeta"><i>${esc(p.K)}</i><i>${esc(p.M)}</i>${c.imported ? '<i>Imported</i>' : ''}</span></a><span class="pst">${stars(st.stars || 0)}<button class="btn ghost sm" data-rm="${i}">Remove</button></span></div>`; }).join('')}</div></section>` : ''}
       <p class="lede">More music for every level of the tower. Pieces are optional: each one earns stars and XP, and every piece you play at ★ joins your repertoire. Practise them exactly like a floor — breakdown, wait mode, play-along.</p>
-      <div class="kpis inline"><div><b>${lib.length}</b><span>pieces</span></div><div><b>${open}</b><span>open now</span></div><div><b>${learned}</b><span>learned</span></div></div>
+      <div class="kpis inline"><div><b>${lib.length}</b><span>pieces</span></div><div><b>${open}</b><span>at your level</span></div><div><b>${learned}</b><span>learned</span></div></div>
       ${sec}
       <p class="muted small credits">Pieces marked “Original score” are the composer’s own notes, converted from engravings by the <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> volunteers (public domain / CC licences — each piece lists its source). The others are simple arrangements of public-domain tunes.</p>
     </div>`;
@@ -3273,7 +3647,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
         <label class="fld chk"><input type="checkbox" id="sacc" ${st.accompany ? 'checked' : ''}> In play-along, the app plays the other hand (off automatically with the mic)</label>
         <label class="fld chk"><input type="checkbox" id="slab" ${st.labels ? 'checked' : ''}> Show finger numbers on the keyboard</label>
         <label class="fld chk"><input type="checkbox" id="sall" ${st.allClimbs ? 'checked' : ''}> Scale Climb: unlock every exercise now (otherwise they open as you climb the tower)</label>
-        <label class="fld chk"><input type="checkbox" id="spall" ${st.allPieces ? 'checked' : ''}> Pieces and Staff Runner: open everything now (otherwise they open wing by wing, level by level)</label>
+        <label class="fld chk"><input type="checkbox" id="spall" ${st.allPieces ? 'checked' : ''}> Staff Runner: open every level now (otherwise they open one by one)</label>
       </section>
       <section class="card"><h2>Your floors</h2><p class="muted">Paste ABC notation — for example from the sheet-music-breakdown skill, abcnotation.com or Mutopia — to practise any public-domain piece with wait mode and highlighting. Use voice 1 for the right hand and voice 2 for the left.</p>
         <input id="ctitle" placeholder="Title" class="inp"><textarea id="cabc" class="inp" rows="7" placeholder="X:1&#10;M:4/4&#10;L:1/4&#10;Q:1/4=80&#10;K:C&#10;V:1 clef=treble&#10;V:2 clef=bass&#10;[V:1] C D E F | G4 |]&#10;[V:2] C,4 | G,4 |]"></textarea>
@@ -3671,7 +4045,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
   let current = null;
   function game(r) {
     const box = $('#game');
-    if (current) { current.stop(true); current = null; }
+    if (current) { current.stop(true); T.stopSound(); current = null; }
     if (!r) { box.innerHTML = '<p class="muted">Pick an exercise.</p>'; return; }
     const route = makeRoute(r.type, r.key, r.qual, r.hands, r.oct);
     const best = C().best[route.id] || {}, bpm0 = C().bpm[route.id] || 60;
@@ -3733,11 +4107,12 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--muted);font-size:13.5p
     const pop = (txt, cls, i) => { const p = $('#gpop'); if (!p) return; p.textContent = txt; p.className = 'pop show ' + cls; const g = geo; p.style.left = Math.min(92, (g.sw * (i + 1)) / g.W * 100) + '%'; clearTimeout(p._t); p._t = setTimeout(() => p.className = 'pop', 600); };
 
     const game = T._game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
+    game.halt = () => { game.stop(true); T.stopSound(); if ($('#ggo')) $('#ggo').textContent = 'Start again'; };
     current = game;
     if ($('#gbpm')) $('#gbpm').oninput = e => { $('#gbpmv').textContent = e.target.value; $('#ggo').textContent = 'Start at ' + e.target.value + ' bpm'; $('#gclock').textContent = e.target.value; };
     if (!$('#ggo')) return;
     $('#ggo').onclick = () => {
-      if (game.alive) { game.stop(true); $('#ggo').textContent = 'Start again'; return; }
+      if (game.alive) return game.halt();
       start();
     };
     function start() {

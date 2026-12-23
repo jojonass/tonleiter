@@ -234,7 +234,7 @@
   let current = null;
   function game(r) {
     const box = $('#game');
-    if (current) { current.stop(true); current = null; }
+    if (current) { current.stop(true); T.stopSound(); current = null; }
     if (!r) { box.innerHTML = '<p class="muted">Pick an exercise.</p>'; return; }
     const route = makeRoute(r.type, r.key, r.qual, r.hands, r.oct);
     const best = C().best[route.id] || {}, bpm0 = C().bpm[route.id] || 60;
@@ -296,11 +296,12 @@
     const pop = (txt, cls, i) => { const p = $('#gpop'); if (!p) return; p.textContent = txt; p.className = 'pop show ' + cls; const g = geo; p.style.left = Math.min(92, (g.sw * (i + 1)) / g.W * 100) + '%'; clearTimeout(p._t); p._t = setTimeout(() => p.className = 'pop', 600); };
 
     const game = T._game = { stop: (silent) => { game.alive = false; if (game.off) game.off(); if (game.raf) cancelAnimationFrame(game.raf); I.expect([]); I.setRange(36, 100); if (!silent && game.onEnd) game.onEnd(); } };
+    game.halt = () => { game.stop(true); T.stopSound(); if ($('#ggo')) $('#ggo').textContent = 'Start again'; };
     current = game;
     if ($('#gbpm')) $('#gbpm').oninput = e => { $('#gbpmv').textContent = e.target.value; $('#ggo').textContent = 'Start at ' + e.target.value + ' bpm'; $('#gclock').textContent = e.target.value; };
     if (!$('#ggo')) return;
     $('#ggo').onclick = () => {
-      if (game.alive) { game.stop(true); $('#ggo').textContent = 'Start again'; return; }
+      if (game.alive) return game.halt();
       start();
     };
     function start() {

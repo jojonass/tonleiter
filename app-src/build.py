@@ -4,7 +4,7 @@ import pathlib
 root = pathlib.Path(__file__).parent
 html = (root / 'src/index.html').read_text()
 order = ['node_modules/abcjs/dist/abcjs-basic-min.js', 'src/detect.js', 'src/theory.js', 'src/abcbuild.js',
-         'src/elise-data.js', 'src/curriculum.js', 'src/library-data.js', 'src/library.js', 'src/core.js', 'src/ui.js', 'src/game.js', 'src/runner.js', 'src/stats.js', 'src/importer.js']
+         'src/elise-data.js', 'src/curriculum.js', 'src/library-data.js', 'src/library.js', 'src/fingering.js', 'src/guide.js', 'src/core.js', 'src/ui.js', 'src/game.js', 'src/runner.js', 'src/stats.js', 'src/importer.js']
 parts = []
 for f in order:
     js = (root / f).read_text().replace('</script', '<\\/script')
